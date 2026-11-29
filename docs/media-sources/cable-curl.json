@@ -1,0 +1,10 @@
+{
+  "id": "cable-curl",
+  "original": "art-originals/cable-curl-exec-04e680f2-564b-412d-8762-769d715e624e.png",
+  "source": "original-imagegen",
+  "status": "reviewed",
+  "reviewNotes": "握把低位连接可辨，上臂靠身，三阶段逐步屈肘。",
+  "reviewScope": "assistant-visual-screening-not-professional-coach",
+  "reviewDate": "2026-11-29",
+  "prompt": "Standing two-hand LOW-PULLEY CABLE BICEP CURL, side three-quarter, low tower in front with taut cable to short straight bar, underhand grip. (1) hands near thighs, elbows by hips. (2) elbows bend with upper arms close to body. (3) hands near front shoulders, upper arms and torso unchanged. Keep both feet grounded, cable connects to SAME low pulley, no shoulder swing."
+}

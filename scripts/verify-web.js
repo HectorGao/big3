@@ -20,7 +20,7 @@ function run(file,url){return new Promise((resolve,reject)=>{const p=spawn(proce
    await page.waitForFunction(()=>document.querySelector('#sync-label')?.textContent.includes('本地可用'));await page.locator('[data-action="account"]').click();
    await page.locator('.account-error').waitFor();assert.match(await page.locator('.account-error').textContent(),/无法连接在线账号服务/);assert.equal(await page.locator('#account-form').count(),0);
   }finally{await browser.close();}
-  await run('browser-check.js',url);await run('media-browser-check.js',url);
+  await run('browser-check.js',url);await run('library-browser-check.js',url);await run('media-browser-check.js',url);
   console.log('PASS deployable artifact: root routing, excluded paths, desktop/mobile training and complete media');
  }finally{await new Promise(resolve=>server.close(resolve));}
 })().catch(e=>{console.error(e);process.exitCode=1;});

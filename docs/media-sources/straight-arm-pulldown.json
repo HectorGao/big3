@@ -1,0 +1,10 @@
+{
+  "id": "straight-arm-pulldown",
+  "original": "art-originals/straight-arm-pulldown-exec-9643cf2b-638e-4176-90e1-0dd69d7749be.png",
+  "source": "original-imagegen",
+  "status": "reviewed",
+  "reviewNotes": "高滑轮到大腿前路径清楚，肘角变化较小。",
+  "reviewScope": "assistant-visual-screening-not-professional-coach",
+  "reviewDate": "2026-11-29",
+  "prompt": "Standing STRAIGHT ARM CABLE PULLDOWN. Side three-quarter facing SAME high pulley, both hands hold horizontal short straight bar with taut cable from above front. (1) arms reach forward/up about eye height, elbows softly unlocked. (2) arms swing down from shoulders at constant elbow bend. (3) bar near front thighs, torso braced and unchanged; not triceps pressdown, don't curl elbows."
+}

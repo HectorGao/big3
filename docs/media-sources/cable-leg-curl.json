@@ -1,0 +1,10 @@
+{
+  "id": "cable-leg-curl",
+  "original": "art-originals/cable-leg-curl-exec-9e632401-e5da-44f7-9a71-ba3362ed0632.png",
+  "source": "original-imagegen",
+  "status": "reviewed",
+  "reviewNotes": "踝带连接低滑轮，扶手和支撑腿清楚，工作侧屈膝向后。",
+  "reviewScope": "assistant-visual-screening-not-professional-coach",
+  "reviewDate": "2026-11-29",
+  "prompt": "Standing single-leg low-pulley CABLE LEG CURL, side view showing an actual ankle cuff on the moving leg with taut cable traveling toward low pulley in FRONT of athlete; other foot planted, hands lightly hold stable tower, hips square. (1) standing, cuffed leg near straight. (2) curl working heel back about halfway, knee stays next to standing knee. (3) knee bent about 90 degrees, same cuff, foot visibly behind, thigh almost upright. No hip extension."
+}

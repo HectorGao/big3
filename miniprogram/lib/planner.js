@@ -19,6 +19,7 @@
     if(!Array.isArray(p.days)||!p.days.length||p.days.length>7||new Set(p.days).size!==p.days.length||p.days.some(d=>!Number.isInteger(d)||d<0||d>6)) return '请至少选择一个可训练日。';
     if(![0.5,1,1.25,2.5,5].includes(Number(p.increment))) return '请选择可用的总重量增量。';
     if(p.equipment!==undefined&&(!Array.isArray(p.equipment)||p.equipment.some(e=>!C.equipment.slice(1).includes(e))))return '器械选项无效。';
+    if(p.equipmentDetails!==undefined&&(!Array.isArray(p.equipmentDetails)||new Set(p.equipmentDetails).size!==p.equipmentDetails.length||p.equipmentDetails.some(id=>!Object.prototype.hasOwnProperty.call(C.kit,id))))return '具体器械选项无效。';
     if(p.exerciseIncrements!==undefined&&(!p.exerciseIncrements||typeof p.exerciseIncrements!=='object'||Array.isArray(p.exerciseIncrements)||Object.entries(p.exerciseIncrements).some(([id,n])=>!C.byId(id)||!numberIn(n,0.25,50))))return '动作最小加重档位无效。';
     if(p.machineIds!==undefined&&(!p.machineIds||typeof p.machineIds!=='object'||Array.isArray(p.machineIds)||Object.entries(p.machineIds).some(([id,value])=>!C.byId(id)||typeof value!=='string'||!value.trim()||value.length>80)))return '器械标识无效。';
     if(!p.pb || typeof p.pb!=='object'||Array.isArray(p.pb)) return 'PB 数据格式不正确。';
@@ -136,12 +137,23 @@
     }
     return result;
   }
+  function workSets(e) {
+    return Array.from({length:e.sets},(_,i)=>({
+      key:e.id+'-'+i,exercise:e.id,name:e.name,unit:e.unit,weightUnit:e.weightUnit,
+      loadConvention:e.loadConvention,machineId:e.machineId,measurement:e.measurement,
+      calibrationRequired:!!e.calibrationRequired,selectionReason:e.selectionReason,
+      doseReason:e.doseReason,loadSource:e.loadSource,index:i+1,
+      weight:e.weight===null?'':e.weight,targetWeight:e.weight,targetSetCount:e.sets,
+      reps:e.reps,targetReps:e.reps,capacity:e.capacity||null,targetRir:e.rir,
+      rir:null,source:e.source||'',done:false,rest:e.rest
+    }));
+  }
   function createSession(plan) {
     if(plan.previewOnly)throw new Error('未来计划仅供预览，请在训练当天重新评估。');
     if(!plan.exercises.length) throw new Error('当前没有可开始的训练');
     if(plan.exercises.some(e=>!C.byId(e.id)||!numberIn(e.sets,1,8)||!Number.isInteger(Number(e.sets))||!numberIn(e.reps,1,300)||!Number.isInteger(Number(e.reps))||!(e.calibrationRequired&&e.weight===null)&&!numberIn(e.weight,0,600)))throw new Error('请填写有效重量、1–8 组和有效次数，再开始训练。');
-    return {id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),date:plan.date,lift:plan.lift,mode:plan.mode,researchContext:plan.researchContext?JSON.parse(JSON.stringify(plan.researchContext)):null,completed:false,rpe:7,sets:plan.exercises.flatMap(e=>Array.from({length:e.sets},(_,i)=>({key:e.id+'-'+i,exercise:e.id,name:e.name,unit:e.unit,weightUnit:e.weightUnit,loadConvention:e.loadConvention,machineId:e.machineId,measurement:e.measurement,calibrationRequired:!!e.calibrationRequired,selectionReason:e.selectionReason,doseReason:e.doseReason,loadSource:e.loadSource,index:i+1,weight:e.weight===null?'':e.weight,targetWeight:e.weight,targetSetCount:e.sets,reps:e.reps,targetReps:e.reps,capacity:e.capacity||null,targetRir:e.rir,rir:null,source:e.source||'',done:false,rest:e.rest}))),deadline:0};
+    return {id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),date:plan.date,lift:plan.lift,mode:plan.mode,researchContext:plan.researchContext?JSON.parse(JSON.stringify(plan.researchContext)):null,completed:false,rpe:7,sets:plan.exercises.flatMap(workSets),deadline:0};
   }
-  const api={modes,dateKey,validDate,daysBetween,validateProfile,estimateMax,validateRecord,makePlan,planView,upcoming,createSession,prescribe,compatibleLoad};
+  const api={modes,dateKey,validDate,daysBetween,validateProfile,estimateMax,validateRecord,makePlan,planView,upcoming,createSession,workSets,prescribe,compatibleLoad};
   if(typeof module!=='undefined')module.exports=api;else globalThis.MusclePlanner=api;
 })();

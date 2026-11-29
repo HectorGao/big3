@@ -1,0 +1,10 @@
+{
+  "id": "machine-crunch",
+  "original": "art-originals/machine-crunch-exec-048c18e4-d1bc-46ea-ab81-e1dfde31d2ff.png",
+  "source": "original-imagegen",
+  "status": "reviewed",
+  "reviewNotes": "脚部有支撑，胸腰随躯干卷曲带动器械，握持点连续。",
+  "reviewScope": "assistant-visual-screening-not-professional-coach",
+  "reviewDate": "2026-11-29",
+  "prompt": "SEATED ABDOMINAL CRUNCH machine, side three-quarter. Athlete seated, feet fixed on low foot support, arms holding handles near shoulder pads which rotate with torso. (1) torso upright in back contact. (2) ribs move toward pelvis as shoulder pad follows, hips remain seated. (3) controlled small flexion at trunk, feet and hips remain supported. Distinct actual seated crunch machine, not cable pulldown."
+}

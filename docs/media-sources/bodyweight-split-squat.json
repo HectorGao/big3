@@ -1,0 +1,10 @@
+{
+  "id": "bodyweight-split-squat",
+  "original": "art-originals/bodyweight-split-squat-exec-7df6428a-6358-4735-9829-6e27774f25ab.png",
+  "source": "original-imagegen",
+  "status": "reviewed",
+  "reviewNotes": "全程同一前后站距，前脚稳定，后膝朝地板下降。",
+  "reviewScope": "assistant-visual-screening-not-professional-coach",
+  "reviewDate": "2026-11-29",
+  "prompt": "Bodyweight stationary SPLIT SQUAT, exact same left forward / right backward stance throughout, rear toes on the floor, no bench or weights. Side three-quarter. (1) both legs mostly extended in a long staggered stance, hands at hips. (2) both knees bend, straight torso descends vertically. (3) rear knee just above floor, front hip and knee flexed, front heel down. Maintain both original ground points in all three images."
+}

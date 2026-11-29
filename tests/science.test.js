@@ -21,8 +21,8 @@ test('same-target main progression is one increment, not a fabricated capacity i
  assert.equal(once.weight,90);assert.equal(twice.weight,92.5);assert.equal(twice.capacity,once.capacity);
 });
 test('central upper/lower back have separate mirrored regions and linked exercises',()=>{for(const id of ['upperback','lowerback']){assert.ok(A.regions.back.some(r=>r[0]===id&&r[2]));assert.ok(C.exercises.some(e=>e.muscles.includes(id)));}assert.ok(!A.regions.front.some(r=>r[0]==='calves'));});
-test('all 52 exercises declare independent stage media and measurement metadata',()=>{
- assert.equal(C.exercises.length,52);
+test('all 80 exercises declare independent stage media and measurement metadata',()=>{
+ assert.equal(C.exercises.length,80);
  for(const e of C.exercises){assert.ok(e.media.path.includes(e.id+'.jpg'));assert.equal(e.media.phases.length,e.measurement.kind==='duration'?2:3);assert.ok(e.loadConvention&&e.selectionReason!==null);assert.equal(e.media.available,e.media.status==='reviewed');}
 });
 test('invalid plan edits and invalid RIR are rejected',()=>{const plan=P.makePlan({profile});plan.exercises[0].weight=-1;assert.throws(()=>P.createSession(plan));const s=P.createSession(P.makePlan({profile}));s.sets[0].done=true;s.sets[0].rir=8;assert.ok(P.validateRecord(s));});

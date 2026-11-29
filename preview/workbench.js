@@ -1,6 +1,12 @@
 const equipmentClass=name=>({'杠铃':'barbell','哑铃':'dumbbell','自重':'bodyweight','器械':'machine','绳索':'cable'}[name]||'');
 const equipmentBadge=name=>`<span class="equipment-badge ${equipmentClass(name)}">${esc(name)}</span>`;
-let pickerState=null,addedExercises=[];
+let pickerState=null,addedExercises=[],atlasAll=false,atlasLimit=12;
+const planBackups=new Map();
+function backupChoices(){
+ const key=JSON.stringify([MuscleSync.user?.id||'guest',selectedDate,lift,freeMode]);
+ if(!planBackups.has(key))planBackups.set(key,{});
+ return planBackups.get(key);
+}
 const exerciseFolds=new Map();
 function foldKey(id,session=false){return JSON.stringify([MuscleSync.user?.id||'guest',session?'actual':'plan',data.session?.id||selectedDate,lift,session?data.session.mode:freeMode,id]);}
 function compactDose(e,rows){
@@ -57,20 +63,121 @@ function workoutMarkup(){
  const e=C.byId(id),rows=s.sets.map((r,i)=>({...r,rowIndex:i})).filter(r=>r.exercise===id),pending=rows.some(r=>!r.done&&!r.skipped),unknown=rows.some(r=>r.calibrationRequired&&!r.done&&!r.skipped);
  return `<section class="training-exercise" data-workout-exercise="${id}"><header><div><div class="exercise-heading">${button(esc(e.name),'detail','ex-name',`data-id="${id}"`)}${equipmentBadge(e.equipment)}</div><p>${esc(e.weightUnit)} · ${rows.length} 组 · 组间休息 ${esc(rows[0].rest)} 秒</p></div>${button(icon('book-open')+'动作图解','detail','outline',`data-id="${id}"`)}</header>${pending?`<div class="load-entry ${unknown?'unknown':''}"><span>${unknown?'尚无可靠重量':'重量记录方式'}</span><div>${button(icon('scale')+(unknown?'先试重':'重新试重'),'calibrate','outline',`data-id="${id}"`)}${button(icon('pencil-line')+'直接填写','direct-load','outline',`data-id="${id}"`)}</div></div>`:''}<div class="set-head"><span>组次</span><span>${esc(e.weightUnit)}</span><span>${e.unit==='秒'?'秒':e.unit}</span><span>完成</span></div>${rows.map(r=>`<div class="set-row ${r.done?'done':''} ${r.skipped?'skipped':''}"><div class="set-identity"><strong>第 ${esc(r.index)} 组</strong><small>${r.skipped?'已放弃':r.done?'已完成':r.calibrationRequired?'待定重量':'待完成'}</small>${button(icon(r.skipped?'undo-2':'circle-slash')+(r.skipped?'恢复该组':'放弃该组'),r.skipped?'undo-set':'skip-set','skip-set link',`data-index="${r.rowIndex}" ${r.done?'disabled':''}`)}</div><input type="number" min="0" max="600" step="0.5" value="${esc(r.weight)}" placeholder="${r.calibrationRequired?'待填写':'实际'}" ${r.calibrationRequired||r.skipped?'disabled':''} data-set="${r.rowIndex}" data-field="weight" aria-label="${e.name}第${esc(r.index)}组重量"><input type="number" min="1" max="300" value="${esc(r.reps)}" ${r.skipped?'disabled':''} data-set="${r.rowIndex}" data-field="reps" aria-label="${e.name}第${esc(r.index)}组${e.unit}">${button(icon(r.done?'circle-check':'circle'),'toggle-set','check',`data-index="${r.rowIndex}" aria-pressed="${r.done}" aria-label="${e.name}第${esc(r.index)}组完成" ${r.skipped?'disabled':''}`)}</div>`).join('')}</section>`;}).join('')}<section class="session-effort"><div class="row"><label for="rpe">本次主项感觉强度</label><strong>${s.rpe} / 10</strong></div><input id="rpe" type="range" min="1" max="10" value="${s.rpe}"><p>6 约余 4 次 · 7 约余 3 次 · 8 约余 2 次 · 9 约余 1 次 · 10 无余力</p></section><div class="session-finish"><span>${s.sets.filter(r=>r.done).length} 组将计入实际训练</span>${button(icon('check')+'结束并保存','finish','primary')}${button('放弃本次训练','discard','link')}</div></section>`;
 }
-function showExercisePicker(replaceId){
- const targets=replaceId?C.byId(replaceId).muscles:C.lifts.find(l=>l.id===lift).muscles;
- pickerState={replaceId:replaceId||null,muscle:replaceId?C.byId(replaceId).primaryMuscles[0]:targets[0],equipment:'',query:'',side:lift==='deadlift'?'back':'front',targets};
- showDialog(`<div class="dialog-heading"><div><small>动作库</small><h2>${replaceId?'替换 '+C.byId(replaceId).name:'增加训练动作'}</h2></div>${button(icon('x'),'close','icon-button','aria-label="关闭"')}</div><div class="exercise-picker"><aside><canvas id="picker-map" aria-label="肌群选择图"></canvas><div id="picker-muscles"></div></aside><section><div class="picker-types">${['',...C.equipment.slice(1)].map(name=>button(name||'全部','picker-type','type-filter '+equipmentClass(name),`data-type="${name}" aria-pressed="${!name}"`)).join('')}</div><input id="picker-search" type="search" placeholder="搜索动作" aria-label="搜索动作"><div id="picker-results" aria-live="polite"></div></section></div>`);
- dialog.classList.add('library-dialog');updatePicker();
+function exerciseLibraryCard(e,{picker=false,current=false,choose='加入'}={}){
+ const muscles=e.primaryMuscles.map(id=>C.muscles.find(m=>m.id===id).name).join('、');
+ const thumb=e.media.thumbnail;
+ return `<article class="picker-exercise ${current?'current-exercise':''}" data-library-exercise="${e.id}">
+  <div class="picker-image">${thumb?`<img src="./${thumb}" alt="" width="104" height="85" loading="lazy" decoding="async">`:icon('dumbbell')}</div>
+  <div class="library-card-copy"><div class="exercise-heading"><strong>${esc(e.name)}</strong>${equipmentBadge(e.equipment)}</div>
+  <p>${esc(muscles)} · ${esc(e.movementPattern)} · ${esc(e.unit)}</p>
+  ${e.matchReason?`<p>${esc(e.matchReason)}</p>`:''}
+  ${e.disabledReason?`<small class="text-muted">${esc(e.disabledReason)}</small>`:''}
+  <div class="library-card-actions">${button(icon('book-open')+'图解',picker?'picker-detail':'detail','link',`type="button" data-id="${e.id}" aria-label="查看${e.name}图解"`)}
+  ${picker&&!current?button(choose,'picker-select','outline',`type="button" data-id="${e.id}" ${e.disabledReason?'disabled':''}`):''}</div></div></article>`;
+}
+function libraryResults(list,limit,action,options){
+ const count=`<p class="library-count text-muted">${list.length} 个匹配动作</p>`;
+ if(!list.length)return count+'<div class="empty">没有匹配动作，请调整筛选。</div>';
+ return count+list.slice(0,limit).map(e=>exerciseLibraryCard(e,options)).join('')+
+  (list.length>limit?button('查看更多',action,'outline library-more','type="button"'):'');
+}
+function atlasResults(){
+ return libraryResults(C.searchExercises({muscle:atlasAll?'':muscle,equipment,query}),atlasLimit,'atlas-more');
+}
+function updateAtlasResults(){
+ const results=app.querySelector('#atlas-results');
+ if(results){results.innerHTML=atlasResults();globalThis.lucide?.createIcons();}
+}
+function showExercisePicker(replaceId,intent='plan'){
+ const original=C.byId(replaceId),expected=intent==='active'?structuredClone(data.session):null;
+ if(expected)K.activeChoice(data,expected,replaceId);
+ const group=intent==='retro'?data.retroDraft.lift:intent==='active'?expected.lift:lift;
+ const targets=original?.primaryMuscles||C.lifts.find(l=>l.id===group).muscles;
+ const targetSide=C.muscles.find(m=>m.id===targets[0])?.side||'front';
+ pickerState={replaceId,intent,expected,targets,side:targetSide,muscle:'',equipment:'',query:'',recommended:!!original,limit:12,retroId:data.retroDraft?.id};
+ renderPicker();
+}
+function renderPicker(){
+ const p=pickerState,original=C.byId(p.replaceId);
+ const title=p.intent==='backup'?'为 '+original.name+' 选备用动作':original?'替换 '+original.name:'增加训练动作';
+ showDialog(`<div class="dialog-heading"><h2>${title}</h2>${button(icon('x'),'close','icon-button','aria-label="关闭"')}</div>
+ <input id="picker-search" type="search" placeholder="按中文、英文或别名搜索" aria-label="搜索动作" value="${esc(p.query)}">
+ <div class="exercise-picker"><aside><div class="picker-sides">${['front','back'].map(side=>button(side==='front'?'正面':'背面','picker-side','outline',`data-side="${side}"`)).join('')}</div>
+ <canvas id="picker-map" aria-label="肌群选择图"></canvas><div id="picker-muscles"></div></aside>
+ <section><div class="picker-types">${['',...C.equipment.slice(1)].map(name=>button(name||'全部器械','picker-type','type-filter '+equipmentClass(name),`data-type="${name}"`)).join('')}</div>
+ ${original?`<div class="picker-tabs">${button('推荐替换','picker-tab','outline','data-tab="recommended"')}${button('全部动作','picker-tab','outline','data-tab="all"')}${p.intent==='backup'&&backupChoices()[p.replaceId]?button('清除备用','clear-backup','link'):''}</div>
+ ${exerciseLibraryCard({...original,disabledReason:'原计划动作'},{picker:true,current:true})}`:''}
+ <div id="picker-results"></div></section></div>`);
+ dialog.classList.add('library-dialog');dialog.scrollTop=0;updatePicker();
+}
+function selectPickerMuscle(id){
+ const p=pickerState;
+ p.muscle=p.muscle===id?'':id;
+ if(p.muscle)p.side=C.muscles.find(m=>m.id===id).side;
+ p.recommended=false;p.limit=12;updatePicker();
 }
 function updatePicker(){
- if(!pickerState||!dialog.open)return;const p=pickerState;
- document.querySelector('#picker-muscles').innerHTML=C.muscles.map(m=>button(m.name,'picker-muscle','muscle-filter '+(p.muscle===m.id?'selected':'')+(p.targets.includes(m.id)?' target-muscle':''),`data-id="${m.id}" aria-pressed="${p.muscle===m.id}"`)).join('');
- document.querySelectorAll('[data-action="picker-type"]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.type===p.equipment)));
- const list=K.exerciseOptions(data,currentPlan,p).filter(e=>e.id!==p.replaceId);
- if(p.replaceId)list.unshift({...C.byId(p.replaceId),disabledReason:'当前动作 · 保留在第一位'});
- document.querySelector('#picker-results').innerHTML=list.length?list.map(e=>`<article class="picker-exercise ${e.id===p.replaceId?'current-exercise':''}"><div class="picker-image">${e.media.available?`<img src="../miniprogram${e.media.path}" alt="${e.name}图示" loading="lazy">`:icon('dumbbell')}</div><div><div class="exercise-heading"><strong>${esc(e.name)}</strong>${equipmentBadge(e.equipment)}</div><p>${esc(e.purpose)}</p>${e.disabledReason?`<small class="text-muted">${esc(e.disabledReason)}</small>`:''}<div class="row">${button(icon('book-open')+'图解','picker-detail','link',`data-id="${e.id}"`)}${button(icon(p.replaceId?'repeat-2':'plus')+(p.replaceId?'替换':'加入'),'picker-select','outline',`data-id="${e.id}" ${e.disabledReason?'disabled':''}`)}</div></div></article>`).join(''):'<div class="empty">此筛选下没有动作。</div>';
- const canvas=document.querySelector('#picker-map'),w=canvas.clientWidth||180,h=w*620/320,dpr=devicePixelRatio||1;canvas.width=w*dpr;canvas.height=h*dpr;const ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);A.draw(ctx,w,h,p.side,[...new Set([...p.targets,p.muscle])]);canvas.onclick=e=>{ctx.save();ctx.setTransform(1,0,0,1,0,0);const id=A.hit(ctx,e.offsetX,e.offsetY,w,h,p.side);ctx.restore();if(id){p.muscle=id;updatePicker();}};globalThis.lucide?.createIcons();
+ const p=pickerState,canvas=dialog.querySelector('#picker-map');
+ if(!p||!canvas)return;
+ dialog.querySelector('#picker-muscles').innerHTML=[{id:'',name:'全部肌群'},...C.muscles].map(m=>button(m.name,'picker-muscle','muscle-filter'+(p.muscle===m.id?' selected':'')+(p.targets.includes(m.id)?' target-muscle':''),`data-id="${m.id}" aria-pressed="${p.muscle===m.id}"`)).join('');
+ for(const b of dialog.querySelectorAll('[data-action="picker-type"],[data-action="picker-tab"],[data-action="picker-side"]')){
+  const selected=b.dataset.type===p.equipment||b.dataset.side===p.side||b.dataset.tab===(p.recommended?'recommended':'all');
+  b.setAttribute('aria-pressed',String(selected));
+ }
+ const plan=p.expected?K.activeChoice(data,p.expected,p.replaceId).plan:currentPlan;
+ const list=p.intent==='retro'?C.searchExercises(p):K.exerciseOptions(data,plan,{...p,liveSets:p.expected?.sets});
+ const choose=p.intent==='backup'?'设为备用':p.replaceId?'替换':'加入';
+ dialog.querySelector('#picker-results').innerHTML=p.recommended&&!list.length?
+  '<div class="empty">没有符合当前条件的推荐。可在全部动作中查看每项限制。</div>':
+  libraryResults(list,p.limit,'picker-more',{picker:true,choose});
+ const w=canvas.clientWidth,h=w*620/320,dpr=devicePixelRatio||1;
+ if(w){
+  canvas.width=w*dpr;canvas.height=h*dpr;
+  const ctx=canvas.getContext('2d');ctx.scale(dpr,dpr);
+  A.draw(ctx,w,h,p.side,[...new Set([...p.targets,...(p.muscle?[p.muscle]:[])])]);
+  canvas.onclick=e=>{
+   ctx.save();ctx.setTransform(1,0,0,1,0,0);const id=A.hit(ctx,e.offsetX,e.offsetY,w,h,p.side);ctx.restore();
+   if(id)selectPickerMuscle(id);
+  };
+ }
+ globalThis.lucide?.createIcons();
+}
+function confirmNewRole(original,next){
+ if(!original||original.family===next.family)return true;
+ const stable=['anti-rotation','brace','lateral-brace'];
+ if(stable.includes(original.family)&&stable.includes(next.family))return true;
+ return confirm('训练用途将由'+original.movementPattern+'改为'+next.movementPattern+'。确认使用'+next.name+'？');
+}
+function swapActiveExercise(id,next,expected){
+ const {hasInput,plan}=K.activeChoice(data,expected,id);
+ K.chooseExercise(data,plan,next,id,expected.sets);
+ if(!confirmNewRole(C.byId(id),C.byId(next)))return;
+ if(hasInput&&!confirm('待替换的组中已有填写。是否用新动作的独立建议覆盖这些未完成输入？'))return;
+ store.swapAccessory(expected,id,next,hasInput);
+ data=store.load();
+ if(dialog.open)dialog.close();
+ render();toast('待完成组已换为'+C.byId(next).name+'，请核对新动作重量');
+}
+function selectFromLibrary(id){
+ const p=pickerState,e=C.byId(id);
+ if(!p||!e)return;
+ if(p.intent==='active'){swapActiveExercise(p.replaceId,id,p.expected);return;}
+ if(p.intent==='retro'){addRetroExercise(e,p.retroId);return;}
+ K.chooseExercise(data,currentPlan,id,p.replaceId);
+ if(p.intent==='backup'){backupChoices()[p.replaceId]=id;dialog.close();render();return;}
+ if(!confirmNewRole(C.byId(p.replaceId),e))return;
+ if(p.replaceId){
+  const previous=p.replaceId,added=addedExercises.indexOf(previous);
+  if(added>=0)addedExercises[added]=id;
+  else{
+   const original=Object.keys(overrides).find(k=>overrides[k].at(-1)===previous)||previous;
+   overrides[original]=[...(overrides[original]||[]),id];
+  }
+  routineState.order=routineState.order.map(id=>id===previous?e.id:id);
+  delete planEdits[previous];
+  delete backupChoices()[previous];
+ }else addedExercises.push(id);
+ dialog.close();render();
 }
 function directLoadDialog(id){const row=data.session.sets.find(r=>r.exercise===id&&!r.done&&!r.skipped),e=C.byId(id);if(!row)return;showDialog(`<div class="dialog-heading"><h2>${e.name} · 直接填写</h2>${button(icon('x'),'close','icon-button','aria-label="关闭"')}</div><form id="direct-load-form" data-id="${id}"><p class="notice">这是你选择的工作重量，不是经过验证的推荐。使用可控重量；疼痛或动作失控时停止。</p>${field('weight',e.weightUnit,row.weight,'type="number" min="0" max="600" step="0.5" required')}${field('reps',e.unit,row.reps,'type="number" min="1" max="300" required')}${['machine-stack','assistance'].includes(e.loadConvention)?machineField(row):''}<button class="primary" type="submit">填写本动作待完成组</button></form>`);}
 function machineField(row){return field('machineId','设备名称（可不填）',row.machineId==='default'?'':row.machineId||'','maxlength="80" placeholder="例如：健身房 A · 2 号腿举"')+'<p class="text-muted">不填表示沿用常用设备。更换设备请另取名称，避免混用标重。</p>';}
@@ -82,26 +189,64 @@ function workbenchExtras(){
    if(data.session&&!app.querySelector('.workout-toolbar'))app.insertAdjacentHTML('afterbegin',sessionToolbar());
    const section=app.querySelector('.section-head h2');const start=app.querySelector('[data-action="start"]');
    if(!viewFrozen&&currentPlan?.exercises.length&&start&&!app.querySelector('[data-action="add-exercise"]'))section?.parentElement.insertAdjacentHTML('beforeend',button(icon('plus')+'增加动作','add-exercise','outline add-exercise'));
+   if(start&&!viewFrozen&&!['test','assessment'].includes(currentPlan.mode)){
+    app.querySelectorAll('.exercise-row').forEach(row=>{
+     const id=row.querySelector('[data-action="replace"]')?.dataset.id;
+     if(!id)return;
+     const backup=C.byId(currentPlan.exerciseBackups?.[id]);
+     row.querySelector('.ex-copy').insertAdjacentHTML('beforeend',button(icon('bookmark')+(backup?'备用 · '+backup.name:'设备用动作'),'pick-backup','link',`data-id="${id}"`));
+    });
+   }
  }
- if(page==='today'&&data.session&&viewingSession){document.querySelectorAll('.set-row').forEach((row,i)=>{if(data.session.sets[i]?.skipped)row.querySelectorAll('.set-extra input,.set-extra select').forEach(el=>el.disabled=true);});}
+ if(page==='today'&&data.session&&viewingSession){
+  const s=data.session;
+  if(s.date===P.dateKey()&&!s.retrospective&&!['test','assessment'].includes(s.mode)){
+   app.querySelectorAll('[data-workout-exercise]').forEach(section=>{
+    const id=section.dataset.workoutExercise;
+    if(id===(s.primaryExerciseId||s.lift)||!s.sets.some(row=>row.exercise===id&&K.pendingWork(row)))return;
+    const backup=C.byId(s.exerciseBackups?.[id]);
+    section.querySelector('header').insertAdjacentHTML('afterend',`<div class="live-swap-actions">
+     ${backup?button(icon('bookmark')+'换备用 · '+backup.name,'active-backup','outline',`data-id="${id}" data-next="${backup.id}"`):''}
+     ${button(icon('repeat-2')+'替换待完成组','active-replace','outline',`data-id="${id}"`)}</div>`);
+   });
+  }
+ }
  globalThis.lucide?.createIcons();
 }
 document.addEventListener('click',e=>{const t=e.target.closest('[data-action]');if(!t)return;try{
  const action=t.dataset.action;
  if(action==='browse-plan'){viewFrozen=true;viewingSession=false;lift=data.session.lift;selectedDate=data.session.date;freeMode=data.session.requestedMode||data.session.mode;render();window.scrollTo(0,0);}
  if(action==='add-exercise')showExercisePicker();
- if(action==='picker-muscle'){pickerState.muscle=t.dataset.id;pickerState.side=C.muscles.find(m=>m.id===t.dataset.id).side;updatePicker();}
- if(action==='picker-type'){pickerState.equipment=t.dataset.type;updatePicker();}
- if(action==='picker-detail'){showExercise(t.dataset.id);dialog.querySelector('#dialog-content').insertAdjacentHTML('afterbegin',button(icon('arrow-left')+'返回动作选择','back-picker','outline'));}
- if(action==='back-picker'){const old={...pickerState};showExercisePicker(old.replaceId);pickerState=old;updatePicker();}
- if(action==='picker-select'){
-   const id=t.dataset.id,p=pickerState;K.chooseExercise(data,currentPlan,id,p.replaceId);
-   if(p.replaceId){const added=addedExercises.indexOf(p.replaceId);if(added>=0)addedExercises[added]=id;else{const original=Object.keys(overrides).find(k=>overrides[k].at(-1)===p.replaceId)||p.replaceId;overrides[original]=[...(overrides[original]||[]),id];}}
-   else addedExercises.push(id);planEdits={};dialog.close();render();
+ if(action==='pick-backup')showExercisePicker(t.dataset.id,'backup');
+ if(action==='clear-backup'){delete backupChoices()[pickerState.replaceId];dialog.close();render();}
+ if(action==='active-replace')showExercisePicker(t.dataset.id,'active');
+ if(action==='active-backup')swapActiveExercise(t.dataset.id,t.dataset.next,structuredClone(data.session));
+ if(action==='add-retro-exercise')showExercisePicker(undefined,'retro');
+ if(action==='picker-muscle')selectPickerMuscle(t.dataset.id);
+ if(action==='picker-side'){pickerState.side=t.dataset.side;updatePicker();}
+ if(action==='picker-type'){pickerState.equipment=t.dataset.type;pickerState.limit=12;updatePicker();}
+ if(action==='picker-tab'){
+  pickerState.recommended=t.dataset.tab==='recommended';
+  if(pickerState.recommended){pickerState.muscle='';pickerState.equipment='';pickerState.query='';dialog.querySelector('#picker-search').value='';}
+  pickerState.limit=12;updatePicker();
  }
+ if(action==='picker-more'){pickerState.limit+=12;updatePicker();}
+ if(action==='atlas-more'){atlasLimit+=12;updateAtlasResults();}
+ if(action==='atlas-all'){atlasAll=!atlasAll;atlasLimit=12;render();}
+ if(action==='picker-detail'){showExercise(t.dataset.id);dialog.querySelector('#dialog-content').insertAdjacentHTML('afterbegin',button(icon('arrow-left')+'返回动作选择','back-picker','outline'));}
+ if(action==='back-picker')renderPicker();
+ if(action==='picker-select')selectFromLibrary(t.dataset.id);
  if(action==='direct-load')directLoadDialog(t.dataset.id);
  if(action==='skip-set'||action==='undo-set'){store.updateSession(data.session);store.skipSet(data.session.id,data.session.sets[Number(t.dataset.index)].key);data=store.load();render();}
-}catch(error){toast(error.message);}});
-document.addEventListener('input',e=>{if(e.target.id==='picker-search'){pickerState.query=e.target.value;updatePicker();}});
+ }catch(error){
+  if(dialog.open&&dialog.querySelector('#picker-results')){
+   let alert=dialog.querySelector('.picker-error');
+   if(!alert){alert=document.createElement('p');alert.className='error picker-error';alert.setAttribute('role','alert');dialog.querySelector('#picker-search').after(alert);}
+   alert.textContent=error.message;alert.scrollIntoView({block:'nearest'});
+  }else toast(error.message);
+ }});
+document.addEventListener('input',e=>{
+ if(e.target.id==='picker-search'){pickerState.query=e.target.value;pickerState.recommended=false;pickerState.limit=12;updatePicker();}
+});
 document.addEventListener('submit',e=>{if(e.target.id!=='direct-load-form')return;e.preventDefault();try{const f=new FormData(e.target);store.updateSession(data.session);store.chooseLoad(data.session.id,e.target.dataset.id,{weight:f.get('weight'),reps:f.get('reps'),machineId:f.get('machineId')});data=store.load();dialog.close();render();toast('已填写待完成组，原计划目标保留');}catch(error){toast(error.message);}});
-document.addEventListener('close',()=>dialog.classList.remove('library-dialog'),true);
+document.addEventListener('close',()=>{if(!dialog.open)dialog.classList.remove('library-dialog');},true);

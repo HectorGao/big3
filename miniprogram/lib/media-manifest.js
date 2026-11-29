@@ -35,7 +35,8 @@
         "viewportTop": 0
       }
     ],
-    "path": "/media-squat/assets/squat.jpg"
+    "path": "/media-squat/assets/squat.jpg",
+    "thumbnail": "thumbs/squat.jpg"
   },
   "bench": {
     "status": "reviewed",
@@ -73,7 +74,8 @@
         "viewportTop": 0
       }
     ],
-    "path": "/media-push/assets/bench.jpg"
+    "path": "/media-push/assets/bench.jpg",
+    "thumbnail": "thumbs/bench.jpg"
   },
   "deadlift": {
     "status": "reviewed",
@@ -111,7 +113,8 @@
         "viewportTop": 0
       }
     ],
-    "path": "/media-hinge/assets/deadlift.jpg"
+    "path": "/media-hinge/assets/deadlift.jpg",
+    "thumbnail": "thumbs/deadlift.jpg"
   },
   "goblet": {
     "status": "reviewed",
@@ -149,7 +152,8 @@
         "viewportTop": 0
       }
     ],
-    "path": "/media-squat/assets/goblet.jpg"
+    "path": "/media-squat/assets/goblet.jpg",
+    "thumbnail": "thumbs/goblet.jpg"
   },
   "split": {
     "status": "reviewed",
@@ -187,7 +191,8 @@
         "viewportTop": 0
       }
     ],
-    "path": "/media-squat/assets/split.jpg"
+    "path": "/media-squat/assets/split.jpg",
+    "thumbnail": "thumbs/split.jpg"
   },
   "legpress": {
     "status": "reviewed",
@@ -225,7 +230,8 @@
         "viewportTop": 10
       }
     ],
-    "path": "/media-squat/assets/legpress.jpg"
+    "path": "/media-squat/assets/legpress.jpg",
+    "thumbnail": "thumbs/legpress.jpg"
   },
   "dbbench": {
     "status": "reviewed",
@@ -263,7 +269,8 @@
         "viewportTop": 0
       }
     ],
-    "path": "/media-push/assets/dbbench.jpg"
+    "path": "/media-push/assets/dbbench.jpg",
+    "thumbnail": "thumbs/dbbench.jpg"
   },
   "pushup": {
     "status": "reviewed",
@@ -301,7 +308,8 @@
         "viewportTop": 0
       }
     ],
-    "path": "/media-push/assets/pushup.jpg"
+    "path": "/media-push/assets/pushup.jpg",
+    "thumbnail": "thumbs/pushup.jpg"
   },
   "lateral": {
     "status": "reviewed",
@@ -339,7 +347,8 @@
         "viewportTop": 0
       }
     ],
-    "path": "/media-push/assets/lateral.jpg"
+    "path": "/media-push/assets/lateral.jpg",
+    "thumbnail": "thumbs/lateral.jpg"
   },
   "pressdown": {
     "status": "reviewed",
@@ -377,7 +386,8 @@
         "viewportTop": 0
       }
     ],
-    "path": "/media-push/assets/pressdown.jpg"
+    "path": "/media-push/assets/pressdown.jpg",
+    "thumbnail": "thumbs/pressdown.jpg"
   },
   "rdl": {
     "status": "reviewed",
@@ -415,7 +425,8 @@
         "viewportTop": 0
       }
     ],
-    "path": "/media-hinge/assets/rdl.jpg"
+    "path": "/media-hinge/assets/rdl.jpg",
+    "thumbnail": "thumbs/rdl.jpg"
   },
   "db-rdl": {
     "status": "reviewed",
@@ -453,7 +464,8 @@
         "viewportTop": 0
       }
     ],
-    "path": "/media-hinge/assets/db-rdl.jpg"
+    "path": "/media-hinge/assets/db-rdl.jpg",
+    "thumbnail": "thumbs/db-rdl.jpg"
   },
   "sumo": {
     "status": "reviewed",
@@ -491,7 +503,8 @@
         "viewportTop": 0
       }
     ],
-    "path": "/media-hinge/assets/sumo.jpg"
+    "path": "/media-hinge/assets/sumo.jpg",
+    "thumbnail": "thumbs/sumo.jpg"
   },
   "curl-leg": {
     "status": "reviewed",
@@ -529,7 +542,8 @@
         "viewportTop": 0
       }
     ],
-    "path": "/media-hinge/assets/curl-leg.jpg"
+    "path": "/media-hinge/assets/curl-leg.jpg",
+    "thumbnail": "thumbs/curl-leg.jpg"
   },
   "row": {
     "status": "reviewed",
@@ -567,7 +581,8 @@
         "viewportTop": 0
       }
     ],
-    "path": "/media-pull/assets/row.jpg"
+    "path": "/media-pull/assets/row.jpg",
+    "thumbnail": "thumbs/row.jpg"
   },
   "pulldown": {
     "status": "reviewed",
@@ -605,7 +620,8 @@
         "viewportTop": 0
       }
     ],
-    "path": "/media-pull/assets/pulldown.jpg"
+    "path": "/media-pull/assets/pulldown.jpg",
+    "thumbnail": "thumbs/pulldown.jpg"
   },
   "facepull": {
     "status": "reviewed",
@@ -643,7 +659,8 @@
         "viewportTop": 0
       }
     ],
-    "path": "/media-pull/assets/facepull.jpg"
+    "path": "/media-pull/assets/facepull.jpg",
+    "thumbnail": "thumbs/facepull.jpg"
   },
   "curl": {
     "status": "reviewed",
@@ -681,7 +698,8 @@
         "viewportTop": 0
       }
     ],
-    "path": "/media-pull/assets/curl.jpg"
+    "path": "/media-pull/assets/curl.jpg",
+    "thumbnail": "thumbs/curl.jpg"
   },
   "bridge": {
     "status": "reviewed",
@@ -719,7 +737,8 @@
         "viewportTop": 0
       }
     ],
-    "path": "/media-hinge/assets/bridge.jpg"
+    "path": "/media-hinge/assets/bridge.jpg",
+    "thumbnail": "thumbs/bridge.jpg"
   },
   "calf": {
     "status": "reviewed",
@@ -757,7 +776,8 @@
         "viewportTop": 0
       }
     ],
-    "path": "/media-core/assets/calf.jpg"
+    "path": "/media-core/assets/calf.jpg",
+    "thumbnail": "thumbs/calf.jpg"
   },
   "plank": {
     "status": "reviewed",
@@ -785,7 +805,8 @@
         "viewportTop": 0
       }
     ],
-    "path": "/media-core/assets/plank.jpg"
+    "path": "/media-core/assets/plank.jpg",
+    "thumbnail": "thumbs/plank.jpg"
   },
   "deadbug": {
     "status": "reviewed",
@@ -823,7 +844,8 @@
         "viewportTop": 0
       }
     ],
-    "path": "/media-core/assets/deadbug.jpg"
+    "path": "/media-core/assets/deadbug.jpg",
+    "thumbnail": "thumbs/deadbug.jpg"
   },
   "machine-press": {
     "status": "reviewed",
@@ -861,7 +883,8 @@
         "viewportTop": 10
       }
     ],
-    "path": "/media-push/assets/machine-press.jpg"
+    "path": "/media-push/assets/machine-press.jpg",
+    "thumbnail": "thumbs/machine-press.jpg"
   },
   "weighted-bridge": {
     "status": "reviewed",
@@ -899,7 +922,8 @@
         "viewportTop": 10
       }
     ],
-    "path": "/media-hinge/assets/weighted-bridge.jpg"
+    "path": "/media-hinge/assets/weighted-bridge.jpg",
+    "thumbnail": "thumbs/weighted-bridge.jpg"
   },
   "front-squat": {
     "status": "reviewed",
@@ -937,7 +961,8 @@
         "viewportTop": 0
       }
     ],
-    "path": "/media-squat/assets/front-squat.jpg"
+    "path": "/media-squat/assets/front-squat.jpg",
+    "thumbnail": "thumbs/front-squat.jpg"
   },
   "pause-squat": {
     "status": "reviewed",
@@ -975,7 +1000,8 @@
         "viewportTop": 0
       }
     ],
-    "path": "/media-squat/assets/pause-squat.jpg"
+    "path": "/media-squat/assets/pause-squat.jpg",
+    "thumbnail": "thumbs/pause-squat.jpg"
   },
   "tempo-squat": {
     "status": "reviewed",
@@ -1013,7 +1039,8 @@
         "viewportTop": 0
       }
     ],
-    "path": "/media-squat/assets/tempo-squat.jpg"
+    "path": "/media-squat/assets/tempo-squat.jpg",
+    "thumbnail": "thumbs/tempo-squat.jpg"
   },
   "reverse-lunge": {
     "status": "reviewed",
@@ -1051,7 +1078,8 @@
         "viewportTop": 0
       }
     ],
-    "path": "/media-squat/assets/reverse-lunge.jpg"
+    "path": "/media-squat/assets/reverse-lunge.jpg",
+    "thumbnail": "thumbs/reverse-lunge.jpg"
   },
   "step-up": {
     "status": "reviewed",
@@ -1089,7 +1117,8 @@
         "viewportTop": 0
       }
     ],
-    "path": "/media-squat/assets/step-up.jpg"
+    "path": "/media-squat/assets/step-up.jpg",
+    "thumbnail": "thumbs/step-up.jpg"
   },
   "leg-extension": {
     "status": "reviewed",
@@ -1127,7 +1156,8 @@
         "viewportTop": 7.359999999999997
       }
     ],
-    "path": "/media-squat/assets/leg-extension.jpg"
+    "path": "/media-squat/assets/leg-extension.jpg",
+    "thumbnail": "thumbs/leg-extension.jpg"
   },
   "hip-thrust": {
     "status": "reviewed",
@@ -1165,7 +1195,8 @@
         "viewportTop": 5.840000000000005
       }
     ],
-    "path": "/media-hinge/assets/hip-thrust.jpg"
+    "path": "/media-hinge/assets/hip-thrust.jpg",
+    "thumbnail": "thumbs/hip-thrust.jpg"
   },
   "back-extension": {
     "status": "reviewed",
@@ -1203,7 +1234,8 @@
         "viewportTop": 0
       }
     ],
-    "path": "/media-hinge/assets/back-extension.jpg"
+    "path": "/media-hinge/assets/back-extension.jpg",
+    "thumbnail": "thumbs/back-extension.jpg"
   },
   "pause-bench": {
     "status": "reviewed",
@@ -1241,7 +1273,8 @@
         "viewportTop": 0
       }
     ],
-    "path": "/media-push/assets/pause-bench.jpg"
+    "path": "/media-push/assets/pause-bench.jpg",
+    "thumbnail": "thumbs/pause-bench.jpg"
   },
   "close-bench": {
     "status": "reviewed",
@@ -1279,7 +1312,8 @@
         "viewportTop": 0
       }
     ],
-    "path": "/media-push/assets/close-bench.jpg"
+    "path": "/media-push/assets/close-bench.jpg",
+    "thumbnail": "thumbs/close-bench.jpg"
   },
   "incline-dbbench": {
     "status": "reviewed",
@@ -1317,7 +1351,8 @@
         "viewportTop": 0
       }
     ],
-    "path": "/media-push/assets/incline-dbbench.jpg"
+    "path": "/media-push/assets/incline-dbbench.jpg",
+    "thumbnail": "thumbs/incline-dbbench.jpg"
   },
   "db-press": {
     "status": "reviewed",
@@ -1355,7 +1390,8 @@
         "viewportTop": 10
       }
     ],
-    "path": "/media-push/assets/db-press.jpg"
+    "path": "/media-push/assets/db-press.jpg",
+    "thumbnail": "thumbs/db-press.jpg"
   },
   "cable-fly": {
     "status": "reviewed",
@@ -1393,7 +1429,8 @@
         "viewportTop": 10
       }
     ],
-    "path": "/media-push/assets/cable-fly.jpg"
+    "path": "/media-push/assets/cable-fly.jpg",
+    "thumbnail": "thumbs/cable-fly.jpg"
   },
   "overhead-triceps": {
     "status": "reviewed",
@@ -1431,7 +1468,8 @@
         "viewportTop": 0
       }
     ],
-    "path": "/media-push/assets/overhead-triceps.jpg"
+    "path": "/media-push/assets/overhead-triceps.jpg",
+    "thumbnail": "thumbs/overhead-triceps.jpg"
   },
   "incline-pushup": {
     "status": "reviewed",
@@ -1469,7 +1507,8 @@
         "viewportTop": 10
       }
     ],
-    "path": "/media-push/assets/incline-pushup.jpg"
+    "path": "/media-push/assets/incline-pushup.jpg",
+    "thumbnail": "thumbs/incline-pushup.jpg"
   },
   "cable-row": {
     "status": "reviewed",
@@ -1507,7 +1546,8 @@
         "viewportTop": 10
       }
     ],
-    "path": "/media-pull/assets/cable-row.jpg"
+    "path": "/media-pull/assets/cable-row.jpg",
+    "thumbnail": "thumbs/cable-row.jpg"
   },
   "barbell-row": {
     "status": "reviewed",
@@ -1545,7 +1585,8 @@
         "viewportTop": 5.360000000000005
       }
     ],
-    "path": "/media-pull/assets/barbell-row.jpg"
+    "path": "/media-pull/assets/barbell-row.jpg",
+    "thumbnail": "thumbs/barbell-row.jpg"
   },
   "onearm-row": {
     "status": "reviewed",
@@ -1583,7 +1624,8 @@
         "viewportTop": 5.360000000000005
       }
     ],
-    "path": "/media-pull/assets/onearm-row.jpg"
+    "path": "/media-pull/assets/onearm-row.jpg",
+    "thumbnail": "thumbs/onearm-row.jpg"
   },
   "assisted-pullup": {
     "status": "reviewed",
@@ -1621,7 +1663,8 @@
         "viewportTop": 0
       }
     ],
-    "path": "/media-pull/assets/assisted-pullup.jpg"
+    "path": "/media-pull/assets/assisted-pullup.jpg",
+    "thumbnail": "thumbs/assisted-pullup.jpg"
   },
   "reverse-fly": {
     "status": "reviewed",
@@ -1659,7 +1702,8 @@
         "viewportTop": 10
       }
     ],
-    "path": "/media-pull/assets/reverse-fly.jpg"
+    "path": "/media-pull/assets/reverse-fly.jpg",
+    "thumbnail": "thumbs/reverse-fly.jpg"
   },
   "hammer-curl": {
     "status": "reviewed",
@@ -1697,7 +1741,8 @@
         "viewportTop": 0
       }
     ],
-    "path": "/media-pull/assets/hammer-curl.jpg"
+    "path": "/media-pull/assets/hammer-curl.jpg",
+    "thumbnail": "thumbs/hammer-curl.jpg"
   },
   "side-plank": {
     "status": "reviewed",
@@ -1725,7 +1770,8 @@
         "viewportTop": 10
       }
     ],
-    "path": "/media-core/assets/side-plank.jpg"
+    "path": "/media-core/assets/side-plank.jpg",
+    "thumbnail": "thumbs/side-plank.jpg"
   },
   "bird-dog": {
     "status": "reviewed",
@@ -1763,7 +1809,8 @@
         "viewportTop": 3.7037037037037113
       }
     ],
-    "path": "/media-core/assets/bird-dog.jpg"
+    "path": "/media-core/assets/bird-dog.jpg",
+    "thumbnail": "thumbs/bird-dog.jpg"
   },
   "pallof": {
     "status": "reviewed",
@@ -1801,7 +1848,8 @@
         "viewportTop": 0
       }
     ],
-    "path": "/media-core/assets/pallof.jpg"
+    "path": "/media-core/assets/pallof.jpg",
+    "thumbnail": "thumbs/pallof.jpg"
   },
   "reverse-crunch": {
     "status": "reviewed",
@@ -1839,7 +1887,8 @@
         "viewportTop": 0
       }
     ],
-    "path": "/media-core/assets/reverse-crunch.jpg"
+    "path": "/media-core/assets/reverse-crunch.jpg",
+    "thumbnail": "thumbs/reverse-crunch.jpg"
   },
   "suitcase-hold": {
     "status": "reviewed",
@@ -1867,7 +1916,8 @@
         "viewportTop": 0
       }
     ],
-    "path": "/media-core/assets/suitcase-hold.jpg"
+    "path": "/media-core/assets/suitcase-hold.jpg",
+    "thumbnail": "thumbs/suitcase-hold.jpg"
   },
   "seated-calf": {
     "status": "reviewed",
@@ -1905,7 +1955,8 @@
         "viewportTop": 0
       }
     ],
-    "path": "/media-core/assets/seated-calf.jpg"
+    "path": "/media-core/assets/seated-calf.jpg",
+    "thumbnail": "thumbs/seated-calf.jpg"
   },
   "single-calf": {
     "status": "reviewed",
@@ -1943,6 +1994,1099 @@
         "viewportTop": 0
       }
     ],
-    "path": "/media-core/assets/single-calf.jpg"
+    "path": "/media-core/assets/single-calf.jpg",
+    "thumbnail": "thumbs/single-calf.jpg"
+  },
+  "hack-squat": {
+    "status": "reviewed",
+    "reviewNotes": "踏板、肩垫和靠背清楚；三阶段脚掌位置稳定，屈膝方向可辨。",
+    "phases": 3,
+    "frames": [
+      {
+        "width": 300,
+        "height": 100,
+        "left": 0,
+        "top": 0,
+        "viewportWidth": 100,
+        "viewportHeight": 80,
+        "viewportLeft": 0,
+        "viewportTop": 10
+      },
+      {
+        "width": 300,
+        "height": 100,
+        "left": -100,
+        "top": 0,
+        "viewportWidth": 100,
+        "viewportHeight": 80,
+        "viewportLeft": 0,
+        "viewportTop": 10
+      },
+      {
+        "width": 299.99999999999994,
+        "height": 100,
+        "left": -199.99999999999997,
+        "top": 0,
+        "viewportWidth": 100,
+        "viewportHeight": 80,
+        "viewportLeft": 0,
+        "viewportTop": 10
+      }
+    ],
+    "path": "/media-extra-a/assets/hack-squat.jpg",
+    "thumbnail": "thumbs/hack-squat.jpg"
+  },
+  "belt-squat": {
+    "status": "reviewed",
+    "reviewNotes": "腰带与低处配重连接可辨，站距不变，髋膝随深度下降。",
+    "phases": 3,
+    "frames": [
+      {
+        "width": 300,
+        "height": 100,
+        "left": 0,
+        "top": 0,
+        "viewportWidth": 83.33333333333333,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333337,
+        "viewportTop": 0
+      },
+      {
+        "width": 300,
+        "height": 100,
+        "left": -100,
+        "top": 0,
+        "viewportWidth": 83.33333333333333,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333337,
+        "viewportTop": 0
+      },
+      {
+        "width": 299.99999999999994,
+        "height": 100,
+        "left": -199.99999999999997,
+        "top": 0,
+        "viewportWidth": 83.33333333333334,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333325,
+        "viewportTop": 0
+      }
+    ],
+    "path": "/media-extra-a/assets/belt-squat.jpg",
+    "thumbnail": "thumbs/belt-squat.jpg"
+  },
+  "smith-squat": {
+    "status": "reviewed",
+    "reviewNotes": "杠位在肩后，固定导轨可见，站姿至下蹲阶段顺序清楚。",
+    "phases": 3,
+    "frames": [
+      {
+        "width": 300,
+        "height": 100,
+        "left": 0,
+        "top": 0,
+        "viewportWidth": 83.33333333333333,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333337,
+        "viewportTop": 0
+      },
+      {
+        "width": 300,
+        "height": 100,
+        "left": -100,
+        "top": 0,
+        "viewportWidth": 83.33333333333333,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333337,
+        "viewportTop": 0
+      },
+      {
+        "width": 299.99999999999994,
+        "height": 100,
+        "left": -199.99999999999997,
+        "top": 0,
+        "viewportWidth": 83.33333333333334,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333325,
+        "viewportTop": 0
+      }
+    ],
+    "path": "/media-extra-a/assets/smith-squat.jpg",
+    "thumbnail": "thumbs/smith-squat.jpg"
+  },
+  "single-leg-press": {
+    "status": "reviewed",
+    "reviewNotes": "工作脚踩板、另侧脚离开踏板；支撑与屈膝路径清楚。",
+    "phases": 3,
+    "frames": [
+      {
+        "width": 300,
+        "height": 100,
+        "left": 0,
+        "top": 0,
+        "viewportWidth": 100,
+        "viewportHeight": 80,
+        "viewportLeft": 0,
+        "viewportTop": 10
+      },
+      {
+        "width": 300,
+        "height": 100,
+        "left": -100,
+        "top": 0,
+        "viewportWidth": 100,
+        "viewportHeight": 80,
+        "viewportLeft": 0,
+        "viewportTop": 10
+      },
+      {
+        "width": 299.99999999999994,
+        "height": 100,
+        "left": -199.99999999999997,
+        "top": 0,
+        "viewportWidth": 100,
+        "viewportHeight": 80,
+        "viewportLeft": 0,
+        "viewportTop": 10
+      }
+    ],
+    "path": "/media-extra-a/assets/single-leg-press.jpg",
+    "thumbnail": "thumbs/single-leg-press.jpg"
+  },
+  "db-front-squat": {
+    "status": "reviewed",
+    "reviewNotes": "两只哑铃架在肩前，前脚掌与脚跟保持地面支撑。",
+    "phases": 3,
+    "frames": [
+      {
+        "width": 300,
+        "height": 100,
+        "left": 0,
+        "top": 0,
+        "viewportWidth": 83.33333333333333,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333337,
+        "viewportTop": 0
+      },
+      {
+        "width": 300,
+        "height": 100,
+        "left": -100,
+        "top": 0,
+        "viewportWidth": 83.33333333333333,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333337,
+        "viewportTop": 0
+      },
+      {
+        "width": 299.99999999999994,
+        "height": 100,
+        "left": -199.99999999999997,
+        "top": 0,
+        "viewportWidth": 83.33333333333334,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333325,
+        "viewportTop": 0
+      }
+    ],
+    "path": "/media-extra-a/assets/db-front-squat.jpg",
+    "thumbnail": "thumbs/db-front-squat.jpg"
+  },
+  "bodyweight-split-squat": {
+    "status": "reviewed",
+    "reviewNotes": "全程同一前后站距，前脚稳定，后膝朝地板下降。",
+    "phases": 3,
+    "frames": [
+      {
+        "width": 300,
+        "height": 100,
+        "left": 0,
+        "top": 0,
+        "viewportWidth": 83.33333333333333,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333337,
+        "viewportTop": 0
+      },
+      {
+        "width": 300,
+        "height": 100,
+        "left": -100,
+        "top": 0,
+        "viewportWidth": 83.33333333333333,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333337,
+        "viewportTop": 0
+      },
+      {
+        "width": 299.99999999999994,
+        "height": 100,
+        "left": -199.99999999999997,
+        "top": 0,
+        "viewportWidth": 83.33333333333334,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333325,
+        "viewportTop": 0
+      }
+    ],
+    "path": "/media-extra-a/assets/bodyweight-split-squat.jpg",
+    "thumbnail": "thumbs/bodyweight-split-squat.jpg"
+  },
+  "trap-bar-deadlift": {
+    "status": "reviewed",
+    "reviewNotes": "双手侧握，方框围住训练者；地面、过膝和站直阶段可辨。",
+    "phases": 3,
+    "frames": [
+      {
+        "width": 300,
+        "height": 100,
+        "left": 0,
+        "top": 0,
+        "viewportWidth": 100,
+        "viewportHeight": 80,
+        "viewportLeft": 0,
+        "viewportTop": 10
+      },
+      {
+        "width": 300,
+        "height": 100,
+        "left": -100,
+        "top": 0,
+        "viewportWidth": 100,
+        "viewportHeight": 80,
+        "viewportLeft": 0,
+        "viewportTop": 10
+      },
+      {
+        "width": 299.99999999999994,
+        "height": 100,
+        "left": -199.99999999999997,
+        "top": 0,
+        "viewportWidth": 100,
+        "viewportHeight": 80,
+        "viewportLeft": 0,
+        "viewportTop": 10
+      }
+    ],
+    "path": "/media-extra-a/assets/trap-bar-deadlift.jpg",
+    "thumbnail": "thumbs/trap-bar-deadlift.jpg"
+  },
+  "smith-rdl": {
+    "status": "reviewed",
+    "reviewNotes": "杠在身前沿导轨下降，膝微屈，髋向后移动。",
+    "phases": 3,
+    "frames": [
+      {
+        "width": 300,
+        "height": 100,
+        "left": 0,
+        "top": 0,
+        "viewportWidth": 83.33333333333333,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333337,
+        "viewportTop": 0
+      },
+      {
+        "width": 300,
+        "height": 100,
+        "left": -100,
+        "top": 0,
+        "viewportWidth": 83.33333333333333,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333337,
+        "viewportTop": 0
+      },
+      {
+        "width": 299.99999999999994,
+        "height": 100,
+        "left": -199.99999999999997,
+        "top": 0,
+        "viewportWidth": 83.33333333333334,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333325,
+        "viewportTop": 0
+      }
+    ],
+    "path": "/media-extra-a/assets/smith-rdl.jpg",
+    "thumbnail": "thumbs/smith-rdl.jpg"
+  },
+  "machine-hip-thrust": {
+    "status": "reviewed",
+    "reviewNotes": "上背贴垫，负荷垫在髋前，脚掌支撑至伸髋终点。",
+    "phases": 3,
+    "frames": [
+      {
+        "width": 300,
+        "height": 100,
+        "left": 0,
+        "top": 0,
+        "viewportWidth": 100,
+        "viewportHeight": 80,
+        "viewportLeft": 0,
+        "viewportTop": 10
+      },
+      {
+        "width": 300,
+        "height": 100,
+        "left": -100,
+        "top": 0,
+        "viewportWidth": 100,
+        "viewportHeight": 80,
+        "viewportLeft": 0,
+        "viewportTop": 10
+      },
+      {
+        "width": 299.99999999999994,
+        "height": 100,
+        "left": -199.99999999999997,
+        "top": 0,
+        "viewportWidth": 100,
+        "viewportHeight": 80,
+        "viewportLeft": 0,
+        "viewportTop": 10
+      }
+    ],
+    "path": "/media-extra-a/assets/machine-hip-thrust.jpg",
+    "thumbnail": "thumbs/machine-hip-thrust.jpg"
+  },
+  "seated-leg-curl": {
+    "status": "reviewed",
+    "reviewNotes": "膝与转轴近似对齐，固定大腿，踝垫随后侧屈膝移动。",
+    "phases": 3,
+    "frames": [
+      {
+        "width": 300,
+        "height": 100,
+        "left": 0,
+        "top": 0,
+        "viewportWidth": 100,
+        "viewportHeight": 80,
+        "viewportLeft": 0,
+        "viewportTop": 10
+      },
+      {
+        "width": 300,
+        "height": 100,
+        "left": -100,
+        "top": 0,
+        "viewportWidth": 100,
+        "viewportHeight": 80,
+        "viewportLeft": 0,
+        "viewportTop": 10
+      },
+      {
+        "width": 299.99999999999994,
+        "height": 100,
+        "left": -199.99999999999997,
+        "top": 0,
+        "viewportWidth": 100,
+        "viewportHeight": 80,
+        "viewportLeft": 0,
+        "viewportTop": 10
+      }
+    ],
+    "path": "/media-extra-a/assets/seated-leg-curl.jpg",
+    "thumbnail": "thumbs/seated-leg-curl.jpg"
+  },
+  "cable-leg-curl": {
+    "status": "reviewed",
+    "reviewNotes": "踝带连接低滑轮，扶手和支撑腿清楚，工作侧屈膝向后。",
+    "phases": 3,
+    "frames": [
+      {
+        "width": 300,
+        "height": 100,
+        "left": 0,
+        "top": 0,
+        "viewportWidth": 83.33333333333333,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333337,
+        "viewportTop": 0
+      },
+      {
+        "width": 300,
+        "height": 100,
+        "left": -100,
+        "top": 0,
+        "viewportWidth": 83.33333333333333,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333337,
+        "viewportTop": 0
+      },
+      {
+        "width": 299.99999999999994,
+        "height": 100,
+        "left": -199.99999999999997,
+        "top": 0,
+        "viewportWidth": 83.33333333333334,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333325,
+        "viewportTop": 0
+      }
+    ],
+    "path": "/media-extra-a/assets/cable-leg-curl.jpg",
+    "thumbnail": "thumbs/cable-leg-curl.jpg"
+  },
+  "cable-pull-through": {
+    "status": "reviewed",
+    "reviewNotes": "绳索从腿间穿过，手臂直；站立、后移和回站依次可辨。",
+    "phases": 3,
+    "frames": [
+      {
+        "width": 300,
+        "height": 100,
+        "left": 0,
+        "top": 0,
+        "viewportWidth": 83.33333333333333,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333337,
+        "viewportTop": 0
+      },
+      {
+        "width": 300,
+        "height": 100,
+        "left": -100,
+        "top": 0,
+        "viewportWidth": 83.33333333333333,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333337,
+        "viewportTop": 0
+      },
+      {
+        "width": 299.99999999999994,
+        "height": 100,
+        "left": -199.99999999999997,
+        "top": 0,
+        "viewportWidth": 83.33333333333334,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333325,
+        "viewportTop": 0
+      }
+    ],
+    "path": "/media-extra-a/assets/cable-pull-through.jpg",
+    "thumbnail": "thumbs/cable-pull-through.jpg"
+  },
+  "incline-machine-press": {
+    "status": "reviewed",
+    "reviewNotes": "背部贴斜靠垫，两侧握把从上胸向前上方推。",
+    "phases": 3,
+    "frames": [
+      {
+        "width": 300,
+        "height": 100,
+        "left": 0,
+        "top": 0,
+        "viewportWidth": 83.33333333333333,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333337,
+        "viewportTop": 0
+      },
+      {
+        "width": 300,
+        "height": 100,
+        "left": -100,
+        "top": 0,
+        "viewportWidth": 83.33333333333333,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333337,
+        "viewportTop": 0
+      },
+      {
+        "width": 299.99999999999994,
+        "height": 100,
+        "left": -199.99999999999997,
+        "top": 0,
+        "viewportWidth": 83.33333333333334,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333325,
+        "viewportTop": 0
+      }
+    ],
+    "path": "/media-extra-a/assets/incline-machine-press.jpg",
+    "thumbnail": "thumbs/incline-machine-press.jpg"
+  },
+  "smith-bench": {
+    "status": "reviewed",
+    "reviewNotes": "斜侧视角可辨横杠与固定导向，卧姿支撑清楚；下放靶点按中文提示对准胸肌下缘。",
+    "phases": 3,
+    "frames": [
+      {
+        "width": 300,
+        "height": 100,
+        "left": 0,
+        "top": 0,
+        "viewportWidth": 100,
+        "viewportHeight": 80,
+        "viewportLeft": 0,
+        "viewportTop": 10
+      },
+      {
+        "width": 300,
+        "height": 100,
+        "left": -100,
+        "top": 0,
+        "viewportWidth": 100,
+        "viewportHeight": 80,
+        "viewportLeft": 0,
+        "viewportTop": 10
+      },
+      {
+        "width": 299.99999999999994,
+        "height": 100,
+        "left": -199.99999999999997,
+        "top": 0,
+        "viewportWidth": 100,
+        "viewportHeight": 80,
+        "viewportLeft": 0,
+        "viewportTop": 10
+      }
+    ],
+    "path": "/media-extra-a/assets/smith-bench.jpg",
+    "thumbnail": "thumbs/smith-bench.jpg"
+  },
+  "pec-deck": {
+    "status": "reviewed",
+    "reviewNotes": "三阶段坐姿与握点一致，沿器械弧线在胸前合拢。",
+    "phases": 3,
+    "frames": [
+      {
+        "width": 300,
+        "height": 100,
+        "left": 0,
+        "top": 0,
+        "viewportWidth": 83.33333333333333,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333337,
+        "viewportTop": 0
+      },
+      {
+        "width": 300,
+        "height": 100,
+        "left": -100,
+        "top": 0,
+        "viewportWidth": 83.33333333333333,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333337,
+        "viewportTop": 0
+      },
+      {
+        "width": 299.99999999999994,
+        "height": 100,
+        "left": -199.99999999999997,
+        "top": 0,
+        "viewportWidth": 83.33333333333334,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333325,
+        "viewportTop": 0
+      }
+    ],
+    "path": "/media-extra-b/assets/pec-deck.jpg",
+    "thumbnail": "thumbs/pec-deck.jpg"
+  },
+  "machine-shoulder-press": {
+    "status": "reviewed",
+    "reviewNotes": "臀背有靠垫支持，握把由肩侧沿机器轨迹上推。",
+    "phases": 3,
+    "frames": [
+      {
+        "width": 300,
+        "height": 100,
+        "left": 0,
+        "top": 0,
+        "viewportWidth": 83.33333333333333,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333337,
+        "viewportTop": 0
+      },
+      {
+        "width": 300,
+        "height": 100,
+        "left": -100,
+        "top": 0,
+        "viewportWidth": 83.33333333333333,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333337,
+        "viewportTop": 0
+      },
+      {
+        "width": 299.99999999999994,
+        "height": 100,
+        "left": -199.99999999999997,
+        "top": 0,
+        "viewportWidth": 83.33333333333334,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333325,
+        "viewportTop": 0
+      }
+    ],
+    "path": "/media-extra-b/assets/machine-shoulder-press.jpg",
+    "thumbnail": "thumbs/machine-shoulder-press.jpg"
+  },
+  "db-floor-press": {
+    "status": "reviewed",
+    "reviewNotes": "屈膝、脚掌和背部触地，双铃从胸旁逐步向上。",
+    "phases": 3,
+    "frames": [
+      {
+        "width": 300,
+        "height": 100,
+        "left": 0,
+        "top": 0,
+        "viewportWidth": 100,
+        "viewportHeight": 80,
+        "viewportLeft": 0,
+        "viewportTop": 10
+      },
+      {
+        "width": 300,
+        "height": 100,
+        "left": -100,
+        "top": 0,
+        "viewportWidth": 100,
+        "viewportHeight": 80,
+        "viewportLeft": 0,
+        "viewportTop": 10
+      },
+      {
+        "width": 299.99999999999994,
+        "height": 100,
+        "left": -199.99999999999997,
+        "top": 0,
+        "viewportWidth": 100,
+        "viewportHeight": 80,
+        "viewportLeft": 0,
+        "viewportTop": 10
+      }
+    ],
+    "path": "/media-extra-b/assets/db-floor-press.jpg",
+    "thumbnail": "thumbs/db-floor-press.jpg"
+  },
+  "cable-lateral-raise": {
+    "status": "reviewed",
+    "reviewNotes": "远侧手连接低滑轮，电缆路径与向体侧抬臂清楚。",
+    "phases": 3,
+    "frames": [
+      {
+        "width": 300,
+        "height": 100,
+        "left": 0,
+        "top": 0,
+        "viewportWidth": 83.33333333333333,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333337,
+        "viewportTop": 0
+      },
+      {
+        "width": 300,
+        "height": 100,
+        "left": -100,
+        "top": 0,
+        "viewportWidth": 83.33333333333333,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333337,
+        "viewportTop": 0
+      },
+      {
+        "width": 299.99999999999994,
+        "height": 100,
+        "left": -199.99999999999997,
+        "top": 0,
+        "viewportWidth": 83.33333333333334,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333325,
+        "viewportTop": 0
+      }
+    ],
+    "path": "/media-extra-b/assets/cable-lateral-raise.jpg",
+    "thumbnail": "thumbs/cable-lateral-raise.jpg"
+  },
+  "assisted-dip": {
+    "status": "reviewed",
+    "reviewNotes": "双手撑平行握把、双膝压助力垫；下沉过程受控。",
+    "phases": 3,
+    "frames": [
+      {
+        "width": 300,
+        "height": 100,
+        "left": 0,
+        "top": 0,
+        "viewportWidth": 83.33333333333333,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333337,
+        "viewportTop": 0
+      },
+      {
+        "width": 300,
+        "height": 100,
+        "left": -100,
+        "top": 0,
+        "viewportWidth": 83.33333333333333,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333337,
+        "viewportTop": 0
+      },
+      {
+        "width": 299.99999999999994,
+        "height": 100,
+        "left": -199.99999999999997,
+        "top": 0,
+        "viewportWidth": 83.33333333333334,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333325,
+        "viewportTop": 0
+      }
+    ],
+    "path": "/media-extra-b/assets/assisted-dip.jpg",
+    "thumbnail": "thumbs/assisted-dip.jpg"
+  },
+  "machine-chest-supported-row": {
+    "status": "reviewed",
+    "reviewNotes": "胸垫支持位置保持，握把从前伸向肋部回拉。",
+    "phases": 3,
+    "frames": [
+      {
+        "width": 300,
+        "height": 100,
+        "left": 0,
+        "top": 0,
+        "viewportWidth": 100,
+        "viewportHeight": 80,
+        "viewportLeft": 0,
+        "viewportTop": 10
+      },
+      {
+        "width": 300,
+        "height": 100,
+        "left": -100,
+        "top": 0,
+        "viewportWidth": 100,
+        "viewportHeight": 80,
+        "viewportLeft": 0,
+        "viewportTop": 10
+      },
+      {
+        "width": 299.99999999999994,
+        "height": 100,
+        "left": -199.99999999999997,
+        "top": 0,
+        "viewportWidth": 100,
+        "viewportHeight": 80,
+        "viewportLeft": 0,
+        "viewportTop": 10
+      }
+    ],
+    "path": "/media-extra-b/assets/machine-chest-supported-row.jpg",
+    "thumbnail": "thumbs/machine-chest-supported-row.jpg"
+  },
+  "reverse-pec-deck": {
+    "status": "reviewed",
+    "reviewNotes": "胸朝器械，始末阶段双手均握把；臂向两侧打开。",
+    "phases": 3,
+    "frames": [
+      {
+        "width": 300,
+        "height": 100,
+        "left": 0,
+        "top": 0,
+        "viewportWidth": 83.33333333333333,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333337,
+        "viewportTop": 0
+      },
+      {
+        "width": 300,
+        "height": 100,
+        "left": -100,
+        "top": 0,
+        "viewportWidth": 83.33333333333333,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333337,
+        "viewportTop": 0
+      },
+      {
+        "width": 299.99999999999994,
+        "height": 100,
+        "left": -199.99999999999997,
+        "top": 0,
+        "viewportWidth": 83.33333333333334,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333325,
+        "viewportTop": 0
+      }
+    ],
+    "path": "/media-extra-b/assets/reverse-pec-deck.jpg",
+    "thumbnail": "thumbs/reverse-pec-deck.jpg"
+  },
+  "pull-up": {
+    "status": "reviewed",
+    "reviewNotes": "正握固定杆，悬垂、上拉至过杆三阶段可辨。",
+    "phases": 3,
+    "frames": [
+      {
+        "width": 300,
+        "height": 100,
+        "left": 0,
+        "top": 0,
+        "viewportWidth": 83.33333333333333,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333337,
+        "viewportTop": 0
+      },
+      {
+        "width": 300,
+        "height": 100,
+        "left": -100,
+        "top": 0,
+        "viewportWidth": 83.33333333333333,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333337,
+        "viewportTop": 0
+      },
+      {
+        "width": 299.99999999999994,
+        "height": 100,
+        "left": -199.99999999999997,
+        "top": 0,
+        "viewportWidth": 83.33333333333334,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333325,
+        "viewportTop": 0
+      }
+    ],
+    "path": "/media-extra-b/assets/pull-up.jpg",
+    "thumbnail": "thumbs/pull-up.jpg"
+  },
+  "straight-arm-pulldown": {
+    "status": "reviewed",
+    "reviewNotes": "高滑轮到大腿前路径清楚，肘角变化较小。",
+    "phases": 3,
+    "frames": [
+      {
+        "width": 300,
+        "height": 100,
+        "left": 0,
+        "top": 0,
+        "viewportWidth": 83.33333333333333,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333337,
+        "viewportTop": 0
+      },
+      {
+        "width": 300,
+        "height": 100,
+        "left": -100,
+        "top": 0,
+        "viewportWidth": 83.33333333333333,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333337,
+        "viewportTop": 0
+      },
+      {
+        "width": 299.99999999999994,
+        "height": 100,
+        "left": -199.99999999999997,
+        "top": 0,
+        "viewportWidth": 83.33333333333334,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333325,
+        "viewportTop": 0
+      }
+    ],
+    "path": "/media-extra-b/assets/straight-arm-pulldown.jpg",
+    "thumbnail": "thumbs/straight-arm-pulldown.jpg"
+  },
+  "one-arm-cable-row": {
+    "status": "reviewed",
+    "reviewNotes": "低滑轮、同侧握把和脚部支撑可辨；手从前方回到肋侧。",
+    "phases": 3,
+    "frames": [
+      {
+        "width": 300,
+        "height": 100,
+        "left": 0,
+        "top": 0,
+        "viewportWidth": 100,
+        "viewportHeight": 80,
+        "viewportLeft": 0,
+        "viewportTop": 10
+      },
+      {
+        "width": 300,
+        "height": 100,
+        "left": -100,
+        "top": 0,
+        "viewportWidth": 100,
+        "viewportHeight": 80,
+        "viewportLeft": 0,
+        "viewportTop": 10
+      },
+      {
+        "width": 299.99999999999994,
+        "height": 100,
+        "left": -199.99999999999997,
+        "top": 0,
+        "viewportWidth": 100,
+        "viewportHeight": 80,
+        "viewportLeft": 0,
+        "viewportTop": 10
+      }
+    ],
+    "path": "/media-extra-b/assets/one-arm-cable-row.jpg",
+    "thumbnail": "thumbs/one-arm-cable-row.jpg"
+  },
+  "cable-curl": {
+    "status": "reviewed",
+    "reviewNotes": "握把低位连接可辨，上臂靠身，三阶段逐步屈肘。",
+    "phases": 3,
+    "frames": [
+      {
+        "width": 300,
+        "height": 100,
+        "left": 0,
+        "top": 0,
+        "viewportWidth": 83.33333333333333,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333337,
+        "viewportTop": 0
+      },
+      {
+        "width": 300,
+        "height": 100,
+        "left": -100,
+        "top": 0,
+        "viewportWidth": 83.33333333333333,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333337,
+        "viewportTop": 0
+      },
+      {
+        "width": 299.99999999999994,
+        "height": 100,
+        "left": -199.99999999999997,
+        "top": 0,
+        "viewportWidth": 83.33333333333334,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333325,
+        "viewportTop": 0
+      }
+    ],
+    "path": "/media-extra-b/assets/cable-curl.jpg",
+    "thumbnail": "thumbs/cable-curl.jpg"
+  },
+  "cable-crunch": {
+    "status": "reviewed",
+    "reviewNotes": "跪姿支撑可见，保持绳端近头，卷躯干缩短肋骨到骨盆距离。",
+    "phases": 3,
+    "frames": [
+      {
+        "width": 300,
+        "height": 100,
+        "left": 0,
+        "top": 0,
+        "viewportWidth": 83.33333333333333,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333337,
+        "viewportTop": 0
+      },
+      {
+        "width": 300,
+        "height": 100,
+        "left": -100,
+        "top": 0,
+        "viewportWidth": 83.33333333333333,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333337,
+        "viewportTop": 0
+      },
+      {
+        "width": 299.99999999999994,
+        "height": 100,
+        "left": -199.99999999999997,
+        "top": 0,
+        "viewportWidth": 83.33333333333334,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333325,
+        "viewportTop": 0
+      }
+    ],
+    "path": "/media-extra-b/assets/cable-crunch.jpg",
+    "thumbnail": "thumbs/cable-crunch.jpg"
+  },
+  "machine-crunch": {
+    "status": "reviewed",
+    "reviewNotes": "脚部有支撑，胸腰随躯干卷曲带动器械，握持点连续。",
+    "phases": 3,
+    "frames": [
+      {
+        "width": 300,
+        "height": 100,
+        "left": 0,
+        "top": 0,
+        "viewportWidth": 100,
+        "viewportHeight": 80,
+        "viewportLeft": 0,
+        "viewportTop": 10
+      },
+      {
+        "width": 300,
+        "height": 100,
+        "left": -100,
+        "top": 0,
+        "viewportWidth": 100,
+        "viewportHeight": 80,
+        "viewportLeft": 0,
+        "viewportTop": 10
+      },
+      {
+        "width": 299.99999999999994,
+        "height": 100,
+        "left": -199.99999999999997,
+        "top": 0,
+        "viewportWidth": 100,
+        "viewportHeight": 80,
+        "viewportLeft": 0,
+        "viewportTop": 10
+      }
+    ],
+    "path": "/media-extra-b/assets/machine-crunch.jpg",
+    "thumbnail": "thumbs/machine-crunch.jpg"
+  },
+  "machine-standing-calf": {
+    "status": "reviewed",
+    "reviewNotes": "前脚掌踩台阶、脚跟悬空；低位、平位和顶端踝角有区别。",
+    "phases": 3,
+    "frames": [
+      {
+        "width": 300,
+        "height": 100,
+        "left": 0,
+        "top": 0,
+        "viewportWidth": 83.33333333333333,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333337,
+        "viewportTop": 0
+      },
+      {
+        "width": 300,
+        "height": 100,
+        "left": -100,
+        "top": 0,
+        "viewportWidth": 83.33333333333333,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333337,
+        "viewportTop": 0
+      },
+      {
+        "width": 299.99999999999994,
+        "height": 100,
+        "left": -199.99999999999997,
+        "top": 0,
+        "viewportWidth": 83.33333333333334,
+        "viewportHeight": 100,
+        "viewportLeft": 8.333333333333325,
+        "viewportTop": 0
+      }
+    ],
+    "path": "/media-extra-b/assets/machine-standing-calf.jpg",
+    "thumbnail": "thumbs/machine-standing-calf.jpg"
   }
 };if(typeof module!=="undefined")module.exports=manifest;else globalThis.MuscleMedia=manifest;})();

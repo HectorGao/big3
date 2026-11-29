@@ -9,8 +9,11 @@
   const work=r=>r.sets.filter(s=>s.done&&!s.warmup&&!s.calibration&&s.success!==false&&s.quality!==false);
   const muscleRows=(r,id)=>r.sets.filter(s=>s.done&&C.byId(s.exercise)?.muscles.includes(id));
   function feedback(data,date){return (data.feedback||[]).find(f=>f.date===date)||null;}
-  function recovery(data,date=P.dateKey(),input){
-    const f=input||feedback(data,date),history=[...actual(data,date),...(data.calibrations||[]).filter(t=>t.date<=date).map(t=>({date:t.date,sets:[{...t,done:true}]}))].sort((a,b)=>b.date.localeCompare(a.date));
+  function recovery(data,date=P.dateKey(),input,activeSessionId){
+    const f=input||feedback(data,date);
+    const trials=(data.calibrations||[]).filter(t=>t.date<=date&&
+      !(activeSessionId&&t.sessionId===activeSessionId&&t.quality===true&&(t.rir===null||t.rir>=2)));
+    const history=[...actual(data,date),...trials.map(t=>({date:t.date,sets:[{...t,done:true}]}))].sort((a,b)=>b.date.localeCompare(a.date));
     return C.muscles.map(m=>{
       const recent=history.filter(r=>P.daysBetween(date,r.date)<=7&&muscleRows(r,m.id).length);
       const last=recent[0],days=last?P.daysBetween(date,last.date):null;
@@ -70,6 +73,51 @@
     bench:{volume:['dbbench','row','pressdown'],intensity:['row','pressdown']},
     deadlift:{volume:['curl-leg','pulldown','pallof'],intensity:['curl-leg','row','deadbug']}
   };
+  const primaryChoices = {
+    squat:['squat','legpress','goblet','db-front-squat','hack-squat','belt-squat','smith-squat','split','bodyweight-split-squat'],
+    bench:['bench','machine-press','dbbench','db-floor-press','smith-bench','incline-machine-press','incline-dbbench','pushup','incline-pushup'],
+    deadlift:['deadlift','trap-bar-deadlift','sumo','db-rdl','machine-hip-thrust','smith-rdl','weighted-bridge','bridge','cable-pull-through']
+  };
+  const lightModes=['recovery','technique','deload'];
+  const stability=['brace','anti-rotation','lateral-brace'];
+  const sharesPrimary=(a,b)=>a.primaryMuscles.some(m=>b.primaryMuscles.includes(m));
+  function comparableRole(a,b) {
+    return sharesPrimary(a,b)&&(a.family===b.family||stability.includes(a.family)&&stability.includes(b.family));
+  }
+  function selectionContext(data,date,readiness,history=actual(data,date),projected=[],liveSets=[],activeSessionId) {
+    const weekly=new Map(),familiar=new Map();
+    const count=(id,n)=>weekly.set(id,(weekly.get(id)||0)+n);
+    for(const record of history){
+      const days=P.daysBetween(date,record.date);
+      if(days>90)break;
+      for(const row of work(record)){
+        if(days<7)count(row.exercise,1);
+        const ex=C.byId(row.exercise);
+        if(!familiar.has(ex.id)&&P.compatibleLoad(row,ex,data.profile?.machineIds?.[ex.id]||'default'))familiar.set(ex.id,record.date);
+      }
+    }
+    for(const p of projected){
+      if(p.date<=date&&P.daysBetween(date,p.date)<7)for(const e of p.exercises)count(e.id,Number(e.sets));
+    }
+    for(const row of work({sets:liveSets}))count(row.exercise,1);
+    return {profile:data.profile,history,weekly,familiar,readiness,recoveryRows:recovery(data,date,readiness,activeSessionId)};
+  }
+  function accessoryIssue(e,plan,context,count,selected) {
+    if(selected.has(e.id))return '计划已包含该动作';
+    const unavailable=C.equipmentReason(e,context.profile);
+    if(unavailable)return '器械不可用 · '+unavailable;
+    if((plan.lift==='deadlift'||['recovery','deload'].includes(plan.mode))&&e.fatigueTags.includes('腰背承重'))return '本日不额外叠加腰背承重';
+    if(context.recoveryRows.some(m=>e.muscles.includes(m.id)&&(Number(context.readiness?.soreness?.[m.id])>=2||m.days===0||m.days!==null&&m.days<3&&m.hard>=3)))return '相关肌群需要恢复';
+    if((context.weekly.get(e.id)||0)+count>10)return '该动作近七天的实际及预计组数较多，暂不继续叠加';
+    return '';
+  }
+  function rankedMatches(source,exercises,{familiar}) {
+    const position=e=>e.id===source.id?-1:source.alternatives.includes(e.id)?source.alternatives.indexOf(e.id):Number.MAX_SAFE_INTEGER;
+    return exercises.filter(e=>comparableRole(source,e)).sort((a,b)=>
+      Number(b.family===source.family)-Number(a.family===source.family)||
+      (familiar.get(b.id)||'').localeCompare(familiar.get(a.id)||'')||
+      position(a)-position(b));
+  }
   function prescription(data,lift,date=P.dateKey(),input,options={}){
     if(!C.lifts.some(l=>l.id===lift)||!P.validDate(date))throw Error('训练项目或日期无效');
     const requestedMode=options.mode||null;
@@ -77,12 +125,15 @@
     const flags={viewDate:date,requestedMode,isToday:date===P.dateKey(),isSelectedDate:true,canStart:date===P.dateKey(),previewOnly:date!==P.dateKey()};
     if(P.validateProfile(data.profile))return {...P.makePlan({profile:data.profile,lift,date}),...flags,effectiveMode:'setup',adjustments:[],canStart:false,skipAllowed:false};
     const history=actual(data,date),f=input||feedback(data,date)||{fatigue:2,pain:false};
-    const profile=effectiveProfile(data,date),related=recovery(data,date,input).filter(m=>C.lifts.find(l=>l.id===lift).muscles.includes(m.id));
+    const context=selectionContext(data,date,f,history,options.projected||[]),profile=effectiveProfile(data,date);
+    const related=context.recoveryRows.filter(m=>C.lifts.find(l=>l.id===lift).muscles.includes(m.id));
     const limited=related.some(m=>m.days!==null&&m.days<2||m.days!==null&&m.days<3&&m.hard>=3||Number(f.soreness?.[m.id])>=2);
     const status=testStatus(data,lift,date,input),adjustments=[];
-    const allowed=id=>!Array.isArray(profile.equipment)||profile.equipment.includes(C.byId(id).equipment);
-    const primary=allowed(lift)?lift:{squat:['legpress','goblet','split'],bench:['machine-press','dbbench','pushup','cable-fly'],deadlift:['db-rdl','curl-leg','bridge']}[lift].find(allowed);
-    if(!primary)return {...flags,lift,date,mode:'rest',label:labels.rest,effectiveMode:'rest',adjustments:['当前类型没有适合该项目的动作，请调整类型筛选。'],skipAllowed:true,exercises:[],canStart:false,fatigue:S.fatigueInfo(f.fatigue),readiness:f,recovery:related,reason:'不使用无关动作凑数。'};
+    const primary=primaryChoices[lift].find(id=>!C.equipmentReason(C.byId(id),profile));
+    if(!primary){
+      const reason='已选器械没有适合该项目的主导动作。'+C.equipmentReason(C.byId(lift),profile)+'。';
+      return {...flags,lift,date,mode:'rest',label:labels.rest,effectiveMode:'rest',adjustments:[reason],skipAllowed:true,exercises:[],canStart:false,fatigue:S.fatigueInfo(f.fatigue),readiness:f,recovery:related,reason};
+    }
     if(primary!==lift)adjustments.push('本次改为 '+C.byId(primary).name+' 为主的相关肌群训练，不等同于三大项专项练习，器械成绩不会更新三大项 PB。');
     const last=history.find(r=>r.lift===lift&&r.completed);
     let mode=requestedMode||options.suggestedMode||(last?.mode==='volume'?'intensity':'volume');
@@ -127,34 +178,31 @@
     if(profile.days.length<=2&&mode==='volume'&&Number(f.fatigue)<=2&&!beginner){
       const candidate=lift==='bench'?'goblet':'dbbench',e=C.byId(candidate);
       const covered=history.filter(r=>P.daysBetween(date,r.date)<7).flatMap(work).some(s=>C.byId(s.exercise).primaryMuscles.some(m=>e.primaryMuscles.includes(m)))||projected.filter(p=>P.daysBetween(date,p.date)<7).some(p=>p.exercises.some(x=>x.primaryMuscles.some(m=>e.primaryMuscles.includes(m))));
-      const available=recovery(data,date,input).filter(m=>e.primaryMuscles.includes(m.id)).every(m=>!['reduce','rest'].includes(m.level));
-      if(!covered&&available){supplement=candidate;ids=[...ids.slice(0,2),candidate];adjustments.push('可训练日较少，以 '+e.name+' 补足本周另一类动作，替换一个辅助，不额外堆组。');}
+      const available=context.recoveryRows.filter(m=>e.primaryMuscles.includes(m.id)).every(m=>!['reduce','rest'].includes(m.level));
+      if(!covered&&available){supplement=candidate;ids=[...ids.slice(0,2),candidate];}
     }
-    const equipment=profile.equipment;
-    if(Array.isArray(equipment))ids=ids.map(id=>{
-      const e=C.byId(id);if(equipment.includes(e.equipment))return id;
-      const substitute=e.alternatives.map(C.byId).find(x=>equipment.includes(x.equipment)&&!x.fatigueTags.includes('腰背承重')&&x.muscles.some(m=>e.muscles.includes(m)));
-      if(substitute){adjustments.push(e.name+' 器械不可用，改为 '+substitute.name+'；作用不完全等价，重新确认负荷。');return substitute.id;}
-      adjustments.push(e.name+' 器械不可用，本次省略。');return null;
-    }).filter((id,index,list)=>id&&list.indexOf(id)===index);
-    // Weekly cap is a conservative product rule, not a measured recovery threshold.
-    ids=ids.filter(id=>{
-      const e=C.byId(id),statusRows=recovery(data,date,input).filter(m=>e.muscles.includes(m.id));
-      if(statusRows.some(m=>Number(f.soreness?.[m.id])>=2)){adjustments.push(e.name+' 因相关肌群明显酸痛暂不安排。');return false;}
-      const week=history.filter(r=>P.daysBetween(date,r.date)<7).flatMap(work).filter(s=>s.exercise===id).length;
-      const forecast=projected.filter(p=>P.daysBetween(date,p.date)<7).reduce((n,p)=>n+p.exercises.filter(x=>x.id===id).reduce((a,x)=>a+x.sets,0),0);
-      if(week+forecast>=10){adjustments.push(e.name+' 近七天实际 '+week+' 组'+(forecast?'，另有预计 '+forecast+' 组':'')+'，本次不再叠加；预计组不计实际统计。');return false;}
-      return true;
-    });
-    const exercises=[primary,...ids.filter(id=>id!==primary)].map((id,index)=>{
+    const occupied=new Set([primary]),slots=new Map(),accessoryCount=lightModes.includes(mode)?1:2;
+    for(const id of ids){
+      const source=C.byId(id),placement={lift,mode};
+      const count=Number(f.fatigue)===3?Math.max(1,accessoryCount-1):accessoryCount;
+      const issue=e=>accessoryIssue(e,placement,context,count,occupied);
+      const candidate=rankedMatches(source,C.exercises,context).find(e=>!issue(e));
+      if(!candidate){adjustments.push(source.name+' 的'+source.movementPattern+'训练本次省略（'+(issue(source)||'没有符合条件的备选')+'）。');continue;}
+      occupied.add(candidate.id);
+      slots.set(candidate.id,source);
+      if(candidate.id!==id)adjustments.push(source.name+' → '+candidate.name+'。'+(issue(source)||'优先采用近期同设备训练的动作')+'。');
+      if(supplement===id)adjustments.push('可训练日较少，安排 '+candidate.name+' 补足本周另一类动作。');
+    }
+    const exercises=[primary,...slots.keys()].map((id,index)=>{
       const e=C.byId(id),main=index===0;
-      const count=main?sets:mode==='recovery'||mode==='deload'||mode==='technique'?1:2;
+      const count=main?sets:accessoryCount;
       const repeats=main?reps:e.unit==='秒'?20:e.group==='core'?8:e.isolation?12:10;
       const reserve=main?rir:Math.max(3,rir);
       const result=P.prescribe(id,profile,history,mode,{sets:count,reps:repeats,rir:reserve,main,date,calibrations:data.calibrations||[],machineId:profile.machineIds?.[id]||'default'});
       result.rest=main?rest:e.group==='core'?90:120;
       result.selectionReason=main?(primary===lift?'直接练习'+C.lifts.find(l=>l.id===lift).name+'专项动作，保留可比较的同动作记录。':'按已选器械训练相关肌群；'+e.purpose+'。这不是三大项等价替代。'):e.purpose+'；'+(lift==='deadlift'?'重硬拉后避免重复高腰背负担。':'补充主项需要的训练量，不根据模板猜测个人弱项。');
-      if(id===supplement)result.selectionReason='补足本周训练：可训练日较少，近期没有对应动作模式的实际训练。此动作不是主项专项辅助，也不代表发现个人弱点。';
+      if(slots.get(id)?.id!==id&&slots.has(id))result.selectionReason='本日'+slots.get(id).movementPattern+'辅助位选择'+e.name+'（'+e.movementPattern+'）。'+e.purpose+'。';
+      if(supplement&&slots.get(id)?.id===supplement)result.selectionReason='补足本周训练：可训练日较少，近期没有对应动作模式的实际训练。';
       applyReadiness(result,f.fatigue,mode);
       if(mode==='test'){
         const pb=S.estimatePB(profile.pb[lift]?.weight,profile.pb[lift]?.reps);
@@ -228,58 +276,99 @@
     }
     return e;
   }
-  function chooseExercise(data,plan,id,replaceId){
-    const e=C.byId(id),old=replaceId&&plan.exercises.find(x=>x.id===replaceId);
-    if(!e||replaceId&&!old||old?.main)throw Error('不能替换主导动作');
-    if(['rest','setup','test','assessment'].includes(plan.mode)||plan.readiness?.pain||plan.readiness?.fatigue>=5)throw Error('本日不添加负重动作');
-    if(plan.exercises.some(x=>x.id===id))throw Error('计划已包含该动作');
-    if(data.profile.equipment&&!data.profile.equipment.includes(e.equipment))throw Error('该器械类型未勾选');
-    if(old&&!e.muscles.some(m=>old.muscles.includes(m)))throw Error('与被替换动作无共同目标肌群');
-    if((plan.lift==='deadlift'||['recovery','deload'].includes(plan.mode))&&e.fatigueTags.includes('腰背承重'))throw Error('本日不额外叠加腰背承重');
-    const status=recovery(data,plan.date,plan.readiness);
-    if(status.some(m=>e.muscles.includes(m.id)&&(Number(plan.readiness?.soreness?.[m.id])>=2||m.days!==null&&m.days<1)))throw Error('相关肌群需要恢复');
-    const light=['recovery','technique','deload'].includes(plan.mode);
-    const technical=['front-squat','pause-squat','tempo-squat','pause-bench','close-bench','sumo'].includes(id);
-    const count=old?.sets||(light?1:2),limit=light?4:data.profile.experience==='beginner'?14:24;
-    if(!old&&(plan.exercises.length>=8||plan.exercises.reduce((n,x)=>n+x.sets,0)+count>limit))throw Error('本日已达到保守训练量上限，不再加组');
-    const weeks=actual(data,plan.date).filter(r=>P.daysBetween(plan.date,r.date)<7).flatMap(work).filter(s=>s.exercise===id).length;
-    if(weeks+count>10)throw Error('该动作近期组数较多，暂不继续叠加');
-    const result=P.prescribe(id,effectiveProfile(data,plan.date),actual(data,plan.date),plan.mode,{sets:count,reps:e.unit==='秒'?20:technical?5:e.group==='core'?8:e.isolation?12:10,rir:light?5:technical?4:3,date:plan.date,calibrations:data.calibrations||[],machineId:data.profile.machineIds?.[id]||'default'});
-    applyReadiness(result,plan.readiness?.fatigue||2,plan.mode);
-    if(old)result.sets=old.sets;
-    if(technical)result.rest=180;
-    result.selectionReason=(old?'用户替换 '+old.name+'；':'用户补充训练；')+e.purpose+'。不代表已识别个人弱项，重量独立校准。';
-    result.doseReason=(technical?'技术变式采用低次数和较长休息，优先保持动作质量（产品规则）。':'')+result.sets+' 组 × '+result.reps+' '+e.unit+'；'+(result.rir===null?'以姿势稳定为准':'预计还能做 '+result.rir+' 次')+'，休息 '+result.rest+' 秒。';
+  function choiceContext(data,plan,replaceId,liveSets){
+    const old=replaceId?plan.exercises.find(x=>x.id===replaceId):null;
+    const count=Number(old?.sets)||(lightModes.includes(plan.mode)?1:2);
+    const readiness=plan.readiness||{fatigue:2,pain:false};
+    const context=selectionContext(data,plan.date,readiness,undefined,[],liveSets,plan.activeSessionId);
+    const selected=new Set(plan.exercises.map(e=>e.id));
+    const limit=lightModes.includes(plan.mode)?4:data.profile?.experience==='beginner'?14:24;
+    let blocked='';
+    if(replaceId&&(!old||old.main))blocked='不能替换主导动作';
+    else if(!data.profile||['rest','setup','test','assessment'].includes(plan.mode)||readiness.pain||readiness.fatigue>=5)blocked='当前训练不添加或替换负重动作';
+    else if(!old&&(plan.exercises.length>=8||plan.exercises.reduce((n,x)=>n+Number(x.sets),0)+count>limit))blocked='本日已达到保守训练量上限，不再加组';
+    return {old,count,context,issue:e=>blocked||accessoryIssue(e,plan,context,count,selected)};
+  }
+  function replacementReason(original,next){
+    if(comparableRole(original,next))return original.family===next.family?'同为'+next.movementPattern+'，保留该辅助位的训练用途。':original.movementPattern+'改为'+next.movementPattern+'，继续训练躯干稳定。';
+    const muscles=next.primaryMuscles.map(id=>C.muscles.find(m=>m.id===id).name).join('、');
+    return '训练重点由'+original.movementPattern+'改为'+next.movementPattern+'，主要训练'+muscles+'。';
+  }
+  function chooseExercise(data,plan,id,replaceId,liveSets=[]){
+    const e=C.byId(id);
+    if(!e)throw Error('未知动作');
+    const {old,count,context,issue}=choiceContext(data,plan,replaceId,liveSets);
+    const problem=issue(e);
+    if(problem)throw Error(problem);
+    const light=lightModes.includes(plan.mode);
+    const technical=['front-squat','pause-squat','tempo-squat','pause-bench','close-bench','sumo','trap-bar-deadlift','smith-rdl'].includes(id);
+    const reps=e.unit==='秒'?20:technical?5:e.group==='core'?8:e.isolation?12:10;
+    const rir=light?5:Math.max(old?.rir??3,technical?4:3);
+    const result=P.prescribe(id,effectiveProfile(data,plan.date),context.history,plan.mode,{
+      sets:count,reps,rir,date:plan.date,calibrations:data.calibrations||[],machineId:data.profile.machineIds?.[id]||'default'
+    });
+    const safeCount=result.sets;
+    applyReadiness(result,context.readiness.fatigue,plan.mode);
+    // The old slot has already had its set count adjusted for today's fatigue.
+    if(old)result.sets=safeCount;
+    result.rest=technical?180:e.group==='core'?90:120;
+    result.selectionReason=old?'替换'+old.name+'。'+replacementReason(old,e):'补充'+e.movementPattern+'训练。'+e.purpose+'。';
+    result.doseReason=result.sets+' 组 × '+result.reps+' '+e.unit+'，'+(result.rir===null?'以姿势稳定为准':'预计还能做 '+result.rir+' 次')+'，休息 '+result.rest+' 秒。';
     result.prescribedSets=Array.from({length:result.sets},(_,i)=>({index:i+1,weight:result.weight,reps:result.reps,rir:result.rir,rest:result.rest}));
     return result;
   }
-  function exerciseOptions(data,plan,{muscle,equipment,query='',replaceId}={}){
-    return C.exercises.filter(e=>(!muscle||e.muscles.includes(muscle))&&(!equipment||e.equipment===equipment)&&(e.name+' '+e.en).toLowerCase().includes(query.toLowerCase())).map(e=>{
-      let disabledReason='';try{chooseExercise(data,plan,e.id,replaceId);}catch(error){disabledReason=error.message;}
-      return {...e,disabledReason};
-    });
+  function exerciseOptions(data,plan,{muscle,equipment,query='',replaceId,recommended=false,liveSets=[]}={}){
+    const {old,context,issue}=choiceContext(data,plan,replaceId,liveSets);
+    let matches=C.searchExercises({muscle,equipment,query}).filter(e=>e.id!==replaceId);
+    if(recommended&&old)matches=rankedMatches(old,matches,context).filter(e=>!issue(e)).slice(0,3);
+    return matches.map(e=>({...e,disabledReason:issue(e),matchReason:old?replacementReason(old,e):''}));
   }
   function replaceExercise(data,plan,originalId,replacementId){
-    const original=plan.exercises.find(e=>e.id===originalId),next=C.byId(replacementId);
-    if(!original||original.main||!original.alternatives.includes(replacementId)||!next)throw Error('不能替换为该动作');
-    if(plan.exercises.some(e=>e.id===replacementId))throw Error('计划中已有该动作，不重复叠加');
-    if((plan.lift==='deadlift'||['recovery','deload'].includes(plan.mode))&&next.fatigueTags.includes('腰背承重'))throw Error('本日不叠加腰背承重动作');
-    if(data.profile.equipment&&!data.profile.equipment.includes(next.equipment))throw Error('该动作类型未勾选');
-    if(recovery(data,plan.date,plan.readiness).some(m=>next.muscles.includes(m.id)&&(m.level==='rest'||Number(plan.readiness?.soreness?.[m.id])>=2)))throw Error('替代动作的相关肌群需先恢复');
-    const reserve=Math.max(original.rir??3,plan.mode==='recovery'?5:['technique','deload'].includes(plan.mode)?4:3);
-    const e=P.prescribe(next.id,data.profile,actual(data,plan.date),plan.mode,{sets:original.sets,reps:next.unit==='秒'?20:next.group==='core'?8:next.isolation?12:10,rir:reserve,date:plan.date,calibrations:data.calibrations||[],machineId:data.profile.machineIds?.[next.id]||'default'});
-    e.selectionReason='用户替换 '+original.name+'；'+next.purpose+'。替代作用不完全相同，不沿用原动作能力。';
-    e.doseReason=e.sets+' 组 × '+e.reps+' '+e.unit+'，'+(e.rir===null?'以姿势稳定为停止标准':'预计还能做 '+e.rir+' 次');
-    e.prescribedSets=Array.from({length:e.sets},(_,i)=>({index:i+1,weight:e.weight,reps:e.reps,rir:e.rir,rest:e.rest}));
-    return e;
+    if(!originalId)throw Error('请选择要替换的动作');
+    return chooseExercise(data,plan,replacementId,originalId);
   }
   function replacementOptions(data,plan,id){
-    return (plan.exercises.find(e=>e.id===id)?.alternatives||[]).filter(next=>{try{replaceExercise(data,plan,id,next);return true;}catch{return false;}}).map(C.byId);
+    return exerciseOptions(data,plan,{replaceId:id,recommended:true}).filter(e=>!e.disabledReason);
+  }
+  function pendingWork(row){return !row.done&&!row.skipped&&!row.warmup&&!row.calibration;}
+  function activeChoice(data,s,id){
+    if(!s||s.date!==P.dateKey()||s.retrospective)throw Error('请在实际训练日期操作当前训练');
+    if(['test','assessment'].includes(s.mode)||id===(s.primaryExerciseId||s.lift))throw Error('只能替换普通训练的辅助组');
+    const pending=s.sets.filter(row=>row.exercise===id&&pendingWork(row));
+    if(!pending.length)throw Error('该动作没有待替换的组');
+    const assessed=s.readiness||{},updated=feedback(data,s.date)||{};
+    const fatigue=Math.max(Number(assessed.fatigue||2),Number(updated.fatigue||1));
+    const soreness=Object.fromEntries(C.muscles.map(m=>[m.id,Math.max(assessed.soreness?.[m.id]||0,updated.soreness?.[m.id]||0)]));
+    const plan=frozenPlan(s);
+    plan.activeSessionId=s.id;
+    plan.readiness={fatigue,pain:!!(assessed.pain||updated.pain),soreness};
+    if(fatigue===4)plan.mode='recovery';
+    plan.exercises.find(e=>e.id===id).sets=fatigue===4?1:pending.length;
+    const hasInput=pending.some(r=>r.entryMode==='manual'||r.calibrationId||r.rir!=null||r.reps!==r.targetReps||r.weight!==(r.targetWeight??''));
+    return {pending,plan,hasInput};
+  }
+  function swapPending(data,s,id,nextId,confirmed=false){
+    const {pending,plan,hasInput}=activeChoice(data,s,id);
+    if(hasInput&&!confirmed)throw Error('请确认替换已填写的待完成组');
+    const chosen=chooseExercise(data,plan,nextId,id,s.sets);
+    const replaced=new Set(pending.slice(0,chosen.sets));
+    const removedForRecovery=new Set(pending.slice(chosen.sets));
+    const last=s.sets.findLastIndex(row=>row.exercise===id);
+    const replacement=P.workSets(chosen).map(row=>({...row,quality:true,success:true,replacesExerciseId:id}));
+    const sets=s.sets.flatMap((row,i)=>{
+      const retained=replaced.has(row)?[]:removedForRecovery.has(row)?[{...row,skipped:true,skipReason:'换动作后根据恢复情况减量'}]:[row];
+      return i===last?[...retained,...replacement]:retained;
+    });
+    const exerciseBackups={...s.exerciseBackups};
+    delete exerciseBackups[id];
+    return {...s,sets,exerciseBackups};
   }
   function session(plan){
     if(!plan.canStart||plan.previewOnly)throw Error('未来或过去日期只能查看建议，请在实际训练日期重新评估');
     const s=P.createSession(plan);
-    return {...s,primaryExerciseId:plan.primaryExerciseId||plan.lift,specialist:plan.specialist!==false,planId:plan.planId,requestedMode:plan.requestedMode,effectiveMode:plan.effectiveMode||plan.mode,adjustments:plan.adjustments||[],readiness:plan.readiness||{fatigue:plan.fatigue.value,pain:false},sets:s.sets.map(row=>({...row,quality:true,success:true,pbAttempt:plan.mode==='test'}))};
+    const exerciseBackups=Object.fromEntries(Object.entries(plan.exerciseBackups||{}).filter(([id,next])=>
+      plan.exercises.some(e=>e.id===id&&!e.main)&&C.byId(next)&&!plan.exercises.some(e=>e.id===next)));
+    return {...s,primaryExerciseId:plan.primaryExerciseId||plan.lift,specialist:plan.specialist!==false,planId:plan.planId,requestedMode:plan.requestedMode,effectiveMode:plan.effectiveMode||plan.mode,adjustments:plan.adjustments||[],readiness:plan.readiness||{fatigue:plan.fatigue.value,pain:false},exerciseBackups,sets:s.sets.map(row=>({...row,quality:true,success:true,pbAttempt:plan.mode==='test'}))};
   }
   function nextAttempt(s,profile){
     if(s.mode!=='test'||!s.protectionConfirmed)throw Error('请先确认保护条件');
@@ -288,6 +377,6 @@
     const step=Number(profile.increment);if(step/last.weight>.05)throw Error('器械档位过大，停止加重');
     return {...s,sets:[...s.sets,{...last,key:s.lift+'-'+rows.length,index:rows.length+1,weight:Number(last.weight)+step,targetWeight:Number(last.weight)+step,done:false,rir:null}]};
   }
-  const api={labels,add,feedback,recovery,achievements,testStatus,prescription,rolling,overview,session,nextAttempt,replaceExercise,replacementOptions,frozenPlan,chooseExercise,exerciseOptions,applyReadiness};
+  const api={labels,add,feedback,recovery,achievements,testStatus,prescription,rolling,overview,session,nextAttempt,replaceExercise,replacementOptions,frozenPlan,chooseExercise,exerciseOptions,applyReadiness,pendingWork,activeChoice,swapPending};
   if(typeof module!=='undefined')module.exports=api;else globalThis.MuscleCoach=api;
 })();

@@ -1,0 +1,10 @@
+{
+  "id": "db-floor-press",
+  "original": "art-originals/db-floor-press-exec-c4efe215-3b09-41ee-a62d-398e4d04a007.png",
+  "source": "original-imagegen",
+  "status": "reviewed",
+  "reviewNotes": "屈膝、脚掌和背部触地，双铃从胸旁逐步向上。",
+  "reviewScope": "assistant-visual-screening-not-professional-coach",
+  "reviewDate": "2026-11-29",
+  "prompt": "DUMBBELL FLOOR PRESS, low oblique side-front view. Athlete lies on a mat directly on the floor, NO bench, knees bent and feet flat. Two dumbbells of equal size. (1) both forearms vertical, upper arms just touch mat at shallow abduction, dumbbells above elbows. (2) push vertically up, elbows flexed halfway. (3) arms near straight, weight above chest, head/hips still down. Preserve two distinct dumbbells with handles held properly."
+}

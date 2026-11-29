@@ -1,0 +1,10 @@
+{
+  "id": "incline-machine-press",
+  "original": "art-originals/incline-machine-press-exec-99b2f867-0a70-4b6f-87c9-226375886e7e.png",
+  "source": "original-imagegen",
+  "status": "reviewed",
+  "reviewNotes": "背部贴斜靠垫，两侧握把从上胸向前上方推。",
+  "reviewScope": "assistant-visual-screening-not-professional-coach",
+  "reviewDate": "2026-11-29",
+  "prompt": "INCLINE CHEST PRESS MACHINE, three-quarter side/front. Athlete sits against 35-degree incline backed seat, both feet flat. Two separate pivot handles at upper chest, lever presses diagonally up and forward. (1) elbows flexed, handles near upper chest. (2) elbows extending, hands travel up-forward. (3) arms nearly straight, hands at eye/chest-line along diagonal. Head, shoulders, back and seat contact throughout; clearly incline chest press, not overhead vertical shoulder press."
+}

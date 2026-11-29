@@ -1,0 +1,10 @@
+{
+  "id": "cable-lateral-raise",
+  "original": "art-originals/cable-lateral-raise-exec-350051d0-28d8-4526-b527-ac4c285a319e.png",
+  "source": "original-imagegen",
+  "status": "reviewed",
+  "reviewNotes": "远侧手连接低滑轮，电缆路径与向体侧抬臂清楚。",
+  "reviewScope": "assistant-visual-screening-not-professional-coach",
+  "reviewDate": "2026-11-29",
+  "prompt": "Single-arm low pulley CABLE LATERAL RAISE, front three-quarter. Athlete beside cable tower, working arm FARTHER from tower, holds single D handle, cable runs across front of body from low pulley. (1) working hand near opposite thigh. (2) raise arm out to side with elbow soft. (3) hand near shoulder height in lateral plane, torso upright, cable still visibly taut to low anchor and free arm relaxed."
+}

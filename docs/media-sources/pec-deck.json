@@ -1,0 +1,10 @@
+{
+  "id": "pec-deck",
+  "original": "art-originals/pec-deck-exec-4d31e029-b4dd-4ebc-ba9a-f44c45f0554d.png",
+  "source": "original-imagegen",
+  "status": "reviewed",
+  "reviewNotes": "三阶段坐姿与握点一致，沿器械弧线在胸前合拢。",
+  "reviewScope": "assistant-visual-screening-not-professional-coach",
+  "reviewDate": "2026-11-29",
+  "prompt": "PEC DECK seated chest fly with linked swing arms at shoulder height. Three-quarter front camera sees both arms and seat. (1) seated facing outward with back supported, arms open wide but behind torso only minimally, holding handles, elbows softly bent. (2) both arms closing inward with same elbow bend. (3) hands approaching each other in front of sternum, arms almost parallel. Same machine, both feet on floor, no press motion."
+}

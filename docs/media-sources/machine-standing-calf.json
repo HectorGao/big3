@@ -1,0 +1,10 @@
+{
+  "id": "machine-standing-calf",
+  "original": "art-originals/machine-standing-calf-exec-aa20de23-2d94-4d7d-8af0-b2d5e845e490.png",
+  "source": "original-imagegen",
+  "status": "reviewed",
+  "reviewNotes": "前脚掌踩台阶、脚跟悬空；低位、平位和顶端踝角有区别。",
+  "reviewScope": "assistant-visual-screening-not-professional-coach",
+  "reviewDate": "2026-11-29",
+  "prompt": "Standing CALF RAISE MACHINE, three-quarter side angle, shoulders under two padded levers, both forefeet on raised foot ledge, heels free behind edge, knees soft and steady. (1) heels below forefoot step within comfortable range. (2) heels rise to level. (3) heels lifted above platform on balls of feet, shoulder pads rise accordingly; no knee bend or squat. Both feet maintain same forefoot contact."
+}

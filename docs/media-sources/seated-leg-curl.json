@@ -1,0 +1,10 @@
+{
+  "id": "seated-leg-curl",
+  "original": "art-originals/seated-leg-curl-exec-cd3d8505-794e-4f14-a1f7-8542e126fd13.png",
+  "source": "original-imagegen",
+  "status": "reviewed",
+  "reviewNotes": "膝与转轴近似对齐，固定大腿，踝垫随后侧屈膝移动。",
+  "reviewScope": "assistant-visual-screening-not-professional-coach",
+  "reviewDate": "2026-11-29",
+  "prompt": "SEATED LEG CURL MACHINE. Side three-quarter. Back against upright backrest, top thigh restraint padded across thighs, low roller sits BEHIND Achilles above heels. (1) both knees mostly straight, feet forward with ankle pads behind heels. (2) knees flex as roller sweeps in matching arc toward under chair. (3) knees flex about 90 degrees with heels under seat, thighs remain horizontal and pinned. The roller moves with ankles, no extension pushing the roller up."
+}

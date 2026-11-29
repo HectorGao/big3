@@ -21,6 +21,7 @@ function snapshot(rows,source,createdAt=new Date().toISOString()){
    sets:(h.sets||[]).filter(s=>!s.synthetic).map((s,index)=>({
     id:digest(participant+':'+h.id+':'+(s.key||index)),
     exercise:C.byId(s.exercise)?.id||null,unit:choice(s.unit,['次','次/侧','秒']),loadConvention:choice(s.loadConvention,[...new Set(C.exercises.map(e=>e.loadConvention))]),
+    ...(s.replacesExerciseId?{replacesExerciseId:C.byId(s.replacesExerciseId)?.id||null}:{}),
     ...Object.fromEntries(['weight','reps','rir','targetWeight','confirmedTargetWeight','targetReps','targetRir','targetSetCount'].map(k=>[k,number(s[k])])),
     ...Object.fromEntries(['quality','success','done','skipped','warmup','calibration','calibrationRequired','pbAttempt'].map(k=>[k,flag(s[k])])),
     machineId:s.machineId&&s.machineId!=='default'?digest(participant+':machine:'+s.machineId):null,

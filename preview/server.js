@@ -13,7 +13,7 @@ const server=http.createServer(async(req,res)=>{
   if(pathname==='/'){res.writeHead(302,{Location:'/preview/index.html'+new URL(req.url,'http://localhost').search});res.end();return;}
   const target=path.resolve(root,'.'+pathname);
   const file='/'+path.relative(root,target).split(path.sep).join('/');
-  const allowed=/^\/preview\/(index\.html|figures\.html|app\.js|coach-ui\.js|style\.css|workbench\.(js|css)|sync\.js|account-ui\.js|routines\.(js|css)|board\.(js|css)|drag-sort\.js|motion\.css|site-settings\.js|echo-admin\.css)$/.test(file)||/^\/miniprogram\/lib\/[a-z-]+\.js$/.test(file)||/^\/miniprogram\/assets\/[a-z-]+\.(png|jpg|svg)$/.test(file)||/^\/miniprogram\/media-(squat|hinge|push|pull|core)\/assets\/[a-z-]+\.jpg$/.test(file)||file==='/node_modules/lucide/dist/umd/lucide.js';
+  const allowed=/^\/preview\/(index\.html|figures\.html|app\.js|coach-ui\.js|style\.css|workbench\.(js|css)|sync\.js|account-ui\.js|routines\.(js|css)|board\.(js|css)|drag-sort\.js|motion\.css|site-settings\.js|echo-admin\.css)$/.test(file)||/^\/preview\/thumbs\/[a-z-]+\.jpg$/.test(file)||/^\/miniprogram\/lib\/[a-z-]+\.js$/.test(file)||/^\/miniprogram\/assets\/[a-z-]+\.(png|jpg|svg)$/.test(file)||/^\/miniprogram\/media-(squat|hinge|push|pull|core|extra-a|extra-b)\/assets\/[a-z-]+\.jpg$/.test(file)||file==='/node_modules/lucide/dist/umd/lucide.js';
   if(!allowed||!target.startsWith(root+path.sep)){res.writeHead(403);res.end();return;}
   fs.readFile(target,(error,data)=>{if(error){res.writeHead(404);res.end('Not found');return;}res.writeHead(200,{'Content-Type':mime[path.extname(target)]||'application/octet-stream','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'same-origin'});res.end(data);});
 });

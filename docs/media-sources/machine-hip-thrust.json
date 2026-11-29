@@ -1,0 +1,10 @@
+{
+  "id": "machine-hip-thrust",
+  "original": "art-originals/machine-hip-thrust-exec-a13f582a-2ac3-431b-b976-10c4de72d0fe.png",
+  "source": "original-imagegen",
+  "status": "reviewed",
+  "reviewNotes": "上背贴垫，负荷垫在髋前，脚掌支撑至伸髋终点。",
+  "reviewScope": "assistant-visual-screening-not-professional-coach",
+  "reviewDate": "2026-11-29",
+  "prompt": "Commercial seated plate-loaded GLUTE DRIVE / HIP THRUST machine: upper back lies against tilted back pad, feet on fixed low platform, horizontal cushioned lap belt across hip crease moving with lever, NOT around stomach. Oblique side view. (1) hips down with knees bent. (2) push feet to raise hips toward level upper back. (3) hips extended, thighs in line with torso, torso supported and ribs down. Show identical machine, feet and support points."
+}

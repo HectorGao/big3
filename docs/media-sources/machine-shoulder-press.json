@@ -1,0 +1,10 @@
+{
+  "id": "machine-shoulder-press",
+  "original": "art-originals/machine-shoulder-press-exec-40767905-5ebf-416a-b214-d525be26a102.png",
+  "source": "original-imagegen",
+  "status": "reviewed",
+  "reviewNotes": "臀背有靠垫支持，握把由肩侧沿机器轨迹上推。",
+  "reviewScope": "assistant-visual-screening-not-professional-coach",
+  "reviewDate": "2026-11-29",
+  "prompt": "Seated overhead SHOULDER PRESS machine with upright back pad and separate lever handles. Three-quarter front. (1) grip handles beside shoulders with forearms upright, feet planted. (2) push vertically as elbows extend. (3) handles overhead, wrists over elbows, shoulders remain on pad, no lumbar arch. Back pad upright, not incline bench chest press."
+}

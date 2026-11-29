@@ -1,0 +1,10 @@
+{
+  "id": "assisted-dip",
+  "original": "art-originals/assisted-dip-exec-1419fcd6-671e-4720-ae62-e39478310331.png",
+  "source": "original-imagegen",
+  "status": "reviewed",
+  "reviewNotes": "双手撑平行握把、双膝压助力垫；下沉过程受控。",
+  "reviewScope": "assistant-visual-screening-not-professional-coach",
+  "reviewDate": "2026-11-29",
+  "prompt": "Assisted DIP STATION with moving KNEE pad under BOTH knees and fixed PARALLEL dip handles beside torso, athlete facing machine, foot unsupported. Side three-quarter. (1) top with arms near straight and torso slightly leaned forward. (2) elbows flex and shoulders descend, pad remains under knees. (3) controlled bottom at elbows ~90 degrees. Keep both hands fixed on parallel bars below shoulders, kneeling on the pad throughout, no pull-up bars grabbed."
+}

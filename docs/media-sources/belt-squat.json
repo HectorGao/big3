@@ -1,0 +1,10 @@
+{
+  "id": "belt-squat",
+  "original": "art-originals/belt-squat-exec-253613d4-ab3e-4ad7-9e3b-a46ed6a2691b.png",
+  "source": "original-imagegen",
+  "status": "reviewed",
+  "reviewNotes": "腰带与低处配重连接可辨，站距不变，髋膝随深度下降。",
+  "reviewScope": "assistant-visual-screening-not-professional-coach",
+  "reviewDate": "2026-11-29",
+  "prompt": "Three-quarter side view of a BELT SQUAT station with a platform and hip belt, vertical chain connecting belt between feet to a plate-loaded lever BELOW their hips. Hands lightly steady on rails, no barbell. (1) Standing upright over cable attachment. (2) halfway down, hips descend between feet. (3) full comfortable squat, chain straight and taut, feet planted; no weight or pad contacting shoulders."
+}

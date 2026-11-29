@@ -1,0 +1,10 @@
+{
+  "id": "pull-up",
+  "original": "art-originals/pull-up-exec-ae10d20c-5127-441d-9bea-3f7fa0fffd9f.png",
+  "source": "original-imagegen",
+  "status": "reviewed",
+  "reviewNotes": "正握固定杆，悬垂、上拉至过杆三阶段可辨。",
+  "reviewScope": "assistant-visual-screening-not-professional-coach",
+  "reviewDate": "2026-11-29",
+  "prompt": "Standard strict overhand PULL-UP on an overhead fixed straight bar, three-quarter front view, both hands overhand shoulder-to-slightly-wide, body suspended above ground. (1) controlled long hang with arms straight. (2) pull elbows down while torso rises, no swing. (3) chin just above bar, legs quiet and body in a line. Bar and hands remain at same height and positions throughout, no visible platforms/support for feet."
+}

@@ -3,7 +3,7 @@ module.exports=function(group){return {
  data:{exercise:null,phase:0,phases:[],src:'',error:''},
  onLoad(options){
   const exercise=C.byId(options.id);
-  if(!exercise||exercise.group!==group){this.setData({error:'动作不属于当前分包'});return;}
+  if(!exercise||exercise.media.pack!=='media-'+group){this.setData({error:'动作不属于当前分包'});return;}
   const media=M[exercise.id];
   this.setData({exercise,phases:exercise.media.phases,src:media?.status==='reviewed'?'assets/'+exercise.id+'.jpg':'',error:media?.status==='reviewed'?'':'教学图尚待姿势审核，不展示旧简图。'});
  },

@@ -1,0 +1,10 @@
+{
+  "id": "single-leg-press",
+  "original": "art-originals/single-leg-press-exec-452de81a-88c3-4d20-8db7-9f25019ab03c.png",
+  "source": "original-imagegen",
+  "status": "reviewed",
+  "reviewNotes": "工作脚踩板、另侧脚离开踏板；支撑与屈膝路径清楚。",
+  "reviewScope": "assistant-visual-screening-not-professional-coach",
+  "reviewDate": "2026-11-29",
+  "prompt": "True 45-degree linear sled LEG PRESS with reclining seat. Three-quarter view from side clearly sees platform and knee. One foot alone planted centrally on footplate, other leg bent and relaxed out of sled path. (1) Leg almost straight, no locked knee. (2) loaded knee bends halfway as platform rolls toward seat. (3) knee about 90 degrees hips even, pelvis and back remain on the seat. Same working foot on platform throughout. No second foot on platform."
+}

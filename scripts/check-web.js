@@ -14,6 +14,13 @@ for(const file of ['preview/index.html','preview/figures.html']){
  }
  assert.ok(!html.includes('node_modules'));
 }
-const C=require('../miniprogram/lib/catalog');for(const e of C.exercises){assert.equal(e.media.available,true);assert.ok(fs.existsSync(path.join(root,'miniprogram'+e.media.path)));}
+const C=require('../miniprogram/lib/catalog');
+for(const e of C.exercises){
+ assert.equal(e.media.available,true);
+ assert.ok(fs.existsSync(path.join(root,'miniprogram'+e.media.path)));
+ const thumbnail='preview/'+e.media.thumbnail;
+ assert.ok(release.files[thumbnail],e.id);
+ assert.ok(fs.statSync(path.join(root,thumbnail)).size<24*1024,'Oversize thumbnail: '+e.id);
+}
 assert.ok(fs.existsSync(path.join(root,'index.html')));assert.ok(!fs.existsSync(path.join(root,'preview/server.js')));
 console.log('PASS production assets, relative links, '+C.exercises.length+' media sets, content hashes, source/data exclusion');

@@ -1,0 +1,10 @@
+{
+  "id": "trap-bar-deadlift",
+  "original": "art-originals/trap-bar-deadlift-exec-a6edd192-878c-4702-996c-bd3cfca8245f.png",
+  "source": "original-imagegen",
+  "status": "reviewed",
+  "reviewNotes": "双手侧握，方框围住训练者；地面、过膝和站直阶段可辨。",
+  "reviewScope": "assistant-visual-screening-not-professional-coach",
+  "reviewDate": "2026-11-29",
+  "prompt": "Floor-to-standing TRAP BAR DEADLIFT with REAL CLOSED HEXAGONAL TRAP BAR. Athlete is INSIDE open center of flat metal hexagon, holds two parallel side handles with arms straight; round plates outside hexagon. (1) feet inside hexagon, bent knees and hips, neutral back, bar on floor. (2) same grip with bar off floor approaching knees, athlete pushing through whole feet. (3) knees and hips straight, bar near upper thighs with neutral grip at sides, upright without backward lean. Clear hexagon, no conventional straight bar through shins."
+}

@@ -124,17 +124,19 @@ test('legacy planView preserves future preview guard',()=>{
  const p=P.planView({profile,history:[],lift:'bench',date:date(2),mode:'volume',readiness:feedback});
  assert.equal(p.previewOnly,true);assert.equal(p.canStart,false);assert.throws(()=>P.createSession(p));
 });
-test('all 52 teaching sets have reviewed, loadable stage manifests and source notes',()=>{
+test('all 80 teaching sets have reviewed, loadable stage manifests and source notes',()=>{
  const fs=require('node:fs'),path=require('node:path'),M=require('../miniprogram/lib/media-manifest');
- assert.equal(C.exercises.length,52);let stages=0;
+ assert.equal(C.exercises.length,80);let stages=0;
  for(const e of C.exercises){
   const m=M[e.id],source=require('../docs/media-sources/'+e.id+'.json');
   assert.equal(m.status,'reviewed');assert.equal(source.status,'reviewed');assert.ok(source.reviewNotes);
   assert.equal(m.frames.length,m.phases);assert.ok(m.phases>=2&&m.phases<=4);stages+=m.phases;
   assert.ok(fs.statSync(path.join(__dirname,'../miniprogram',m.path)).size>1000);
+  assert.ok(fs.statSync(path.join(__dirname,'../preview',m.thumbnail)).size<24*1024);
+  assert.equal(e.media.phaseCues.length,m.phases);
   for(const frame of m.frames)assert.ok(Object.values(frame).every(Number.isFinite));
  }
- assert.equal(stages,153);
+ assert.equal(stages,237);
 });
 test('unknown/legacy machine units and different variants cannot borrow capability',()=>{
  const history=[record('x','row',25),record('y','curl-leg',45,12,{machineId:'gym-A'})];
@@ -142,6 +144,90 @@ test('unknown/legacy machine units and different variants cannot borrow capabili
  assert.equal(P.prescribe('onearm-row',profile,history,'volume').weight,null);
  delete history[0].sets[0].loadConvention;assert.equal(P.prescribe('row',profile,history,'volume').weight,null);
  assert.equal(history[0].sets[0].weight,25);
+});
+test('concrete gear selects available same-purpose accessories with independent loads',()=>{
+ const d=base();
+ d.profile.equipment=['杠铃','器械','自重'];
+ d.profile.equipmentDetails=['straight-bar','seated-curl','row'];
+ d.history=[record('seated','seated-leg-curl',45,12),record('old-lying','curl-leg',80,12)];
+ const plan=K.prescription(d,'deadlift',today,feedback,{mode:'intensity'});
+ assert.deepEqual(plan.exercises.map(e=>e.id),['deadlift','seated-leg-curl','machine-chest-supported-row','deadbug']);
+ assert.equal(plan.exercises[1].weight,45);
+ assert.equal(plan.exercises[2].weight,null);
+ assert.match(plan.adjustments.join(' '),/缺少 俯卧腿弯举机/);
+ const all=K.exerciseOptions(d,plan,{replaceId:'seated-leg-curl'});
+ assert.match(all.find(e=>e.id==='curl-leg').disabledReason,/缺少/);
+ assert.ok(!K.exerciseOptions(d,plan,{replaceId:'seated-leg-curl',recommended:true}).some(e=>e.family==='hip-extension'));
+ assert.equal(C.searchExercises({query:'HEX Bar'})[0].id,'trap-bar-deadlift');
+ assert.equal(C.searchExercises({equipment:'器械',query:'哈克机深蹲'})[0].id,'hack-squat');
+ assert.equal(C.byId('assisted-dip').loadConvention,'assistance');
+ assert.equal(C.byId('single-leg-press').unit,'次/侧');
+ assert.ok(P.validateProfile({...d.profile,equipmentDetails:['nonsense']}));
+ assert.equal(P.validateProfile({...d.profile,equipmentDetails:[]}),null);
+});
+test('active accessory swap preserves completed and skipped sets, primary, history and timer',()=>{
+ const d=base(),{store}=memoryStore();
+ const plan=K.prescription(d,'deadlift',today,feedback,{mode:'intensity'});
+ const row=plan.exercises.find(e=>e.id==='row');
+ Object.assign(row,{sets:3,weight:30,calibrationRequired:false});
+ plan.exerciseBackups={row:'machine-chest-supported-row'};
+ d.session=K.session(plan);
+ d.session.deadline=Date.now()+90e3;
+ const rows=d.session.sets.filter(r=>r.exercise==='row');
+ rows[0].done=true;
+ rows[1].skipped=true;
+ rows[2].weight=32.5;
+ store.save(d);
+ const before=store.load();
+ const snapshot=store.exportRaw();
+ assert.throws(()=>store.swapAccessory(before.session,'row','machine-chest-supported-row'),/确认/);
+ assert.equal(store.exportRaw(),snapshot);
+ const changed=store.swapAccessory(before.session,'row','machine-chest-supported-row',true);
+ assert.deepEqual(changed.sets.filter(r=>r.exercise==='row'),before.session.sets.filter(r=>r.exercise==='row').slice(0,2));
+ assert.deepEqual(changed.sets.filter(r=>r.exercise==='deadlift'),before.session.sets.filter(r=>r.exercise==='deadlift'));
+ assert.equal(changed.deadline,before.session.deadline);
+ assert.deepEqual(changed.exerciseBackups,{});
+ const [fresh]=changed.sets.filter(r=>r.exercise==='machine-chest-supported-row');
+ assert.equal(fresh.targetWeight,null);
+ assert.equal(fresh.weight,'');
+ assert.equal(fresh.calibrationRequired,true);
+ assert.equal(fresh.replacesExerciseId,'row');
+ assert.deepEqual(store.load().history,before.history);
+ assert.deepEqual(store.load().profile.pb,before.profile.pb);
+ assert.throws(()=>store.swapAccessory(before.session,'row','machine-chest-supported-row',true),/已经变化/);
+ const saved=store.finish(store.load().session,today);
+ assert.deepEqual(saved.sets.map(r=>r.exercise),['row']);
+});
+test('active accessory swaps recheck recovery and roll back on a failed write',()=>{
+ const d=base(),{store,fail}=memoryStore();
+ d.session=K.session(K.prescription(d,'deadlift',today,feedback,{mode:'intensity'}));
+ store.save(d);
+ assert.throws(()=>K.swapPending(d,d.session,'deadlift','trap-bar-deadlift'),/辅助组/);
+ assert.throws(()=>K.swapPending(d,{...d.session,mode:'test'},'row','machine-chest-supported-row'),/辅助组/);
+ assert.throws(()=>K.swapPending(d,{...d.session,date:date(-1)},'row','machine-chest-supported-row'),/实际训练日期/);
+ store.feedback({...feedback,date:today,pain:true});
+ const prior=store.exportRaw();
+ assert.throws(()=>store.swapAccessory(store.load().session,'row','machine-chest-supported-row',true),/当前训练/);
+ assert.equal(store.exportRaw(),prior);
+ store.feedback({...feedback,date:today,fatigue:4});
+ const swap=K.swapPending(store.load(),d.session,'row','machine-chest-supported-row');
+ assert.equal(swap.sets.filter(r=>r.exercise==='machine-chest-supported-row').length,1);
+ assert.ok(swap.sets.some(r=>r.exercise==='row'&&r.skipped));
+ const saved=store.exportRaw();
+ fail();
+ assert.throws(()=>store.swapAccessory(store.load().session,'row','machine-chest-supported-row'),/quota/);
+ assert.equal(store.exportRaw(),saved);
+});
+test('a controlled trial within the same workout still permits a pending accessory swap',()=>{
+ const d=base(),{store}=memoryStore();
+ d.session=K.session(K.prescription(d,'deadlift',today,feedback,{mode:'intensity'}));
+ store.save(d);
+ store.calibrate(d.session.id,'row',{weight:26,reps:10,rir:3,quality:true});
+ const trial=store.load().calibrations[0];
+ const swapped=store.swapAccessory(store.load().session,'row','machine-chest-supported-row',true);
+ assert.equal(swapped.sets.filter(r=>r.exercise==='machine-chest-supported-row').length,2);
+ assert.deepEqual(store.load().calibrations,[trial]);
+ assert.equal(K.recovery(store.load()).find(row=>row.id==='back').days,0);
 });
 test('assistance inverse progression does not use free-weight rep formulas',()=>{
  const one=record('a','assisted-pullup',50),two=record('b','assisted-pullup',50);

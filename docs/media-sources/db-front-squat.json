@@ -1,0 +1,10 @@
+{
+  "id": "db-front-squat",
+  "original": "art-originals/db-front-squat-exec-2bdef181-2d72-4643-96ed-6cf31c65e20f.png",
+  "source": "original-imagegen",
+  "status": "reviewed",
+  "reviewNotes": "两只哑铃架在肩前，前脚掌与脚跟保持地面支撑。",
+  "reviewScope": "assistant-visual-screening-not-professional-coach",
+  "reviewDate": "2026-11-29",
+  "prompt": "DUMBBELL FRONT SQUAT. Three-quarter angle. Two separate hand dumbbells held at shoulder fronts in front rack at all stages, neutral wrists, NOT overhead, elbows slightly forward. (1) Stand with both feet planted. (2) descend, hips and knees bend together. (3) squat bottom with vertical-ish braced torso, both dumbbells stay at shoulders, heels flat and knees tracking toes."
+}

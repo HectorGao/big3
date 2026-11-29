@@ -1,0 +1,10 @@
+{
+  "id": "smith-squat",
+  "original": "art-originals/smith-squat-exec-ba2802b5-eab5-4231-8aa5-ae789e2f1d7a.png",
+  "source": "original-imagegen",
+  "status": "reviewed",
+  "reviewNotes": "杠位在肩后，固定导轨可见，站姿至下蹲阶段顺序清楚。",
+  "reviewScope": "assistant-visual-screening-not-professional-coach",
+  "reviewDate": "2026-11-29",
+  "prompt": "Three-quarter side angle of SMITH MACHINE SQUAT. Straight cross-body bar remains horizontal across rear shoulders attached at both ends to vertical fixed guide rails; base safety stops. (1) Standing near upright with hands lightly supporting bar. (2) descend halfway with foot position unchanged. (3) controlled squat bottom, knees flex over toes, full feet flat. Same rear bar placement and vertical track in all frames."
+}

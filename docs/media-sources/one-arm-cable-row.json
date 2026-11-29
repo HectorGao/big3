@@ -1,0 +1,10 @@
+{
+  "id": "one-arm-cable-row",
+  "original": "art-originals/one-arm-cable-row-exec-56a62fc1-759e-4a74-a396-f576fc3efc25.png",
+  "source": "original-imagegen",
+  "status": "reviewed",
+  "reviewNotes": "低滑轮、同侧握把和脚部支撑可辨；手从前方回到肋侧。",
+  "reviewScope": "assistant-visual-screening-not-professional-coach",
+  "reviewDate": "2026-11-29",
+  "prompt": "SINGLE ARM SEATED LOW CABLE ROW, oblique side showing low pulley in front, stable seat and two supported feet. One working hand holds D handle and other hand rested on thigh. (1) working arm reaches toward pulley, spine upright. (2) working elbow pulls back close to side. (3) handle near same-side ribs, hips and shoulders square. Single straight taut cable visibly attaches to D handle; no torso rotation."
+}

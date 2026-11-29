@@ -19,14 +19,14 @@
 | 目录 / 文件 | 用途 |
 | --- | --- |
 | `pages/` | 五个业务页面 |
-| `lib/catalog.js` | 52 个动作、肌群、器械与计量方式 |
+| `lib/catalog.js` | 80 个动作、肌群、器械细项、动作模式与计量方式 |
 | `lib/coach.js`、`lib/planner.js` | 滚动计划、恢复限制、逐组处方与训练会话 |
 | `lib/science.js` | 估算与科学依据支持逻辑 |
 | `lib/store.js`、`lib/routines.js` | 数据验证、迁移、实际记录、收藏 |
 | `lib/anatomy.js` | 正背面可点击人体肌群 |
 | `lib/media-manifest.js` | 统一图片与阶段清单 |
 | `lib/release.js` | 应用名称、版本、构建号 |
-| `media-squat/`、`media-hinge/`、`media-push/`、`media-pull/`、`media-core/` | 动作详情与图片分包 |
+| `media-squat/`、`media-hinge/`、`media-push/`、`media-pull/`、`media-core/`、`media-extra-a/`、`media-extra-b/` | 动作详情与图片分包 |
 
 主包不能直接引用其他分包的图片；进入对应详情页后使用分包资源。网页复用这份素材清单。
 

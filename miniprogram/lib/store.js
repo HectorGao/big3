@@ -4,6 +4,7 @@
   const C=typeof module!=='undefined'?require('./catalog'):globalThis.MuscleCatalog;
   const S=typeof module!=='undefined'?require('./science'):globalThis.MuscleScience;
   const R=typeof module!=='undefined'?require('./routines'):globalThis.MuscleRoutines;
+  const K=typeof module!=='undefined'?require('./coach'):globalThis.MuscleCoach;
   const migrate=d=>({...empty(),...d,version:4,calibrations:d.calibrations||[],favorites:d.favorites||[],retroDraft:d.retroDraft||null});
   function empty(){return {version:4,favorites:[],retroDraft:null,calibrations:[],profile:null,history:[],session:null,feedback:[],events:[],settings:{maxTesting:false}};}
   function validate(data) {
@@ -32,6 +33,8 @@
     if(data.session!==null && data.session!==undefined) {
       const s=data.session;
       if(!s||typeof s.id!=='string'||!P.validDate(s.date)||!['squat','bench','deadlift'].includes(s.lift)||!['volume','intensity','recovery','technique','deload','test','assessment','manual'].includes(s.mode)||!Array.isArray(s.sets)||!s.sets.length||s.sets.length>100) throw new Error('进行中的训练数据无效');
+      const backups=s.exerciseBackups;
+      if(backups!==undefined&&(!backups||typeof backups!=='object'||Array.isArray(backups)||Object.entries(backups).some(([id,next])=>id===next||!C.byId(id)||!C.byId(next))))throw Error('备用动作无效');
       for(const row of s.sets) {
         const probe={...s,completed:false,rpe:7,sets:[{...row,weight:row.weight===''||row.weight===null?0:row.weight,reps:row.reps===''?1:row.reps,done:true}]};
         probe.sets[0].calibrationRequired=false;
@@ -58,6 +61,13 @@
         d.profile.equipment=[...new Set(values)];this.save(d);return d;
       },
       updateSession(session){const data=this.load();if(!data.session||data.session.id!==session.id)throw new Error('当前训练已经变化，请刷新后重试');data.session=session;this.save(data);return session;},
+      swapAccessory(expected,exercise,replacement,confirmed=false){
+        const data=this.load();
+        if(!data.session||!expected||JSON.stringify(data.session)!==JSON.stringify(expected))throw Error('当前训练已经变化，请重新打开动作选择');
+        const next=K.swapPending(data,data.session,exercise,replacement,confirmed);
+        this.save({...data,session:next});
+        return next;
+      },
       favorite(routine){R.validate(routine);const d=this.load();d.favorites=[routine,...d.favorites.filter(r=>r.id!==routine.id)];this.save(d);return routine;},
       retrospective(draft){const d=this.load();if(draft&&d.history.some(h=>h.id===draft.id))throw Error('这次补录已经保存');d.retroDraft=draft;this.save(d);return draft;},
       finishRetrospective(){const d=this.load();if(!d.retroDraft)throw Error('没有待保存的补录');return this.finish(d.retroDraft,d.retroDraft.date,true);},

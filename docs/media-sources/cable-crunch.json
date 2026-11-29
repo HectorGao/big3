@@ -1,0 +1,10 @@
+{
+  "id": "cable-crunch",
+  "original": "art-originals/cable-crunch-exec-67cae400-6262-40f6-afe0-26b0ceebfe79.png",
+  "source": "original-imagegen",
+  "status": "reviewed",
+  "reviewNotes": "跪姿支撑可见，保持绳端近头，卷躯干缩短肋骨到骨盆距离。",
+  "reviewScope": "assistant-visual-screening-not-professional-coach",
+  "reviewDate": "2026-11-29",
+  "prompt": "KNEELING CABLE CRUNCH, oblique side view. Kneel facing tower with rope ends held by sides of head, attached by taut cable to high pulley in front. (1) upright kneeling with hips still. (2) ribs curl down and pelvis stays stable, elbows traveling toward thighs. (3) controlled torso crunch with elbows closer to knees and hips over knees. No pulling rope with arms and no hip rocking; same knees planted."
+}

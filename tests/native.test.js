@@ -29,7 +29,7 @@ test('native top preferences replace bodyweight, persist, and freeze once starte
  app.store.save({...S.empty(),profile:{age:30,weight:75,experience:'trained',goal:'strength',days:[1,3,5],increment:2.5,pb:{squat:{weight:100,reps:1,date:P.dateKey()}}}});
  const today=page('today',app);today.data.lift='squat';today.chooseMode({detail:{value:3}});
  today.equipment({detail:{value:['杠铃','哑铃','器械','绳索']}});
- assert.ok(today.data.plan.exercises.some(e=>e.id==='pallof'));assert.ok(today.data.plan.exercises.every(e=>e.equipment!=='自重'));
+ assert.ok(today.data.plan.exercises.some(e=>e.id==='suitcase-hold'));assert.ok(today.data.plan.exercises.every(e=>e.equipment!=='自重'));
  assert.deepEqual(today.data.plan,K.prescription(app.store.load(),'squat',P.dateKey(),today.data.readiness,{mode:'intensity'}));
  today.start();const snapshot=app.store.exportRaw();today.equipment({detail:{value:['自重']}});assert.equal(app.store.exportRaw(),snapshot);assert.match(today.data.error,/训练已开始/);
  today.data.session.sets[0]={...today.data.session.sets[0],weight:110,reps:1,done:true};today.finish();
@@ -60,7 +60,7 @@ test('native pages exist and every WXML event resolves to a page handler',()=>{
 test('native first launch, profile save, replacement, actual set log, and history flow',()=>{
  const app=setup();const today=page('today',app);today.refresh();assert.equal(today.data.plan.mode,'setup');
  const profile=page('profile',app);profile.onShow();profile.data.profile.age=30;profile.data.profile.weight=75;profile.data.profile.experience='trained';profile.data.pbRows[0].weight=100;profile.save();assert.equal(profile.data.error,'');
- today.refresh();assert.equal(today.data.plan.exercises[0].weight,65);today.replace({currentTarget:{dataset:{index:1}}});assert.equal(today.data.plan.exercises[1].id,'goblet');today.start();assert.ok(today.data.session.sets.some(s=>s.exercise==='goblet'));today.toggleSet({currentTarget:{dataset:{index:0}}});assert.equal(today.data.error,'');assert.equal(app.store.load().session.sets[0].done,true);today.finish();assert.equal(app.store.load().history.length,1);assert.equal(app.store.load().history[0].completed,false);assert.equal(today.data.plan.canStart,true);assert.equal(today.data.plan.mode,'recovery');
+ today.refresh();assert.equal(today.data.plan.exercises[0].weight,65);today.replace({currentTarget:{dataset:{index:1}}});assert.equal(today.data.plan.exercises[1].id,'reverse-lunge');today.start();assert.ok(today.data.session.sets.some(s=>s.exercise==='reverse-lunge'));today.toggleSet({currentTarget:{dataset:{index:0}}});assert.equal(today.data.error,'');assert.equal(app.store.load().session.sets[0].done,true);today.finish();assert.equal(app.store.load().history.length,1);assert.equal(app.store.load().history[0].completed,false);assert.equal(today.data.plan.canStart,true);assert.equal(today.data.plan.mode,'recovery');
  const history=page('history',app);history.refresh();assert.equal(history.data.total,1);assert.equal(history.data.workSets,1);
 });
 test('native canvas pick carries selected muscle into atlas tab',()=>{

@@ -1,0 +1,10 @@
+{
+  "id": "machine-chest-supported-row",
+  "original": "art-originals/machine-chest-supported-row-exec-44fb4aa2-721c-4e1a-8c9f-c7d40fee67bd.png",
+  "source": "original-imagegen",
+  "status": "reviewed",
+  "reviewNotes": "胸垫支持位置保持，握把从前伸向肋部回拉。",
+  "reviewScope": "assistant-visual-screening-not-professional-coach",
+  "reviewDate": "2026-11-29",
+  "prompt": "Seated CHEST-SUPPORTED ROW machine from side three-quarter. Clearly visible front vertical cushion contacts sternum in all panels, feet braced, two neutral handles in front. (1) arms extended toward front handles. (2) pull elbows backward past chest pad. (3) handles approach lower ribs while chest stays on pad and upper body unchanged. Row lever moves toward athlete, not press; no low-back pull, no floating hands."
+}

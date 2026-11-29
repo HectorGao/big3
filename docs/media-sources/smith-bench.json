@@ -1,0 +1,10 @@
+{
+  "id": "smith-bench",
+  "original": "art-originals/smith-bench-exec-96b9c420-61bb-4933-acfb-fcf80c4c585f.png",
+  "source": "original-imagegen",
+  "status": "reviewed",
+  "reviewNotes": "斜侧视角可辨横杠与固定导向，卧姿支撑清楚；下放靶点按中文提示对准胸肌下缘。",
+  "reviewScope": "assistant-visual-screening-not-professional-coach",
+  "reviewDate": "2026-11-29",
+  "prompt": "Flat Smith barbell bench press. Three-quarter head-side view reveals HORIZONTAL transverse bar over chest, firmly attached on BOTH sides to two vertical steel Smith guides. (1) eyes under bar, arms nearly fully extended above mid-chest. (2) elbows bend as bar slides down guide. (3) bar just above lower-middle chest, forearms vertical, back/hips on flat bench, feet grounded. Uprights parallel, never show bar along body or two bars."
+}

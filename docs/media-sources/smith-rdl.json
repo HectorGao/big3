@@ -1,0 +1,10 @@
+{
+  "id": "smith-rdl",
+  "original": "art-originals/smith-rdl-exec-1779030e-8c4e-403d-8127-5744e688c77d.png",
+  "source": "original-imagegen",
+  "status": "reviewed",
+  "reviewNotes": "杠在身前沿导轨下降，膝微屈，髋向后移动。",
+  "reviewScope": "assistant-visual-screening-not-professional-coach",
+  "reviewDate": "2026-11-29",
+  "prompt": "Smith-machine Romanian deadlift in side three-quarter view. Bar attached to both vertical fixed rails, bar horizontal in hands in front of body. (1) Stand tall gripping bar at front thighs, knees soft. (2) hips travel back, torso tips forward, bar near knees. (3) shins near vertical, knees softly bent, hips back, neutral torso, bar at upper shin controlled range. Bar remains close to legs on SAME rails; feet flat, straight arms, no squat."
+}

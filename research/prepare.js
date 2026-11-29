@@ -42,6 +42,7 @@ function prepare(input,{now=new Date()}={}){
     order++;
     const ex=C.byId(set.exercise);
     if(set.synthetic||set.done!==true||set.skipped||set.warmup||set.calibration||set.calibrationRequired){reject('notWorkSet');continue;}
+    if(set.replacesExerciseId){reject('changedDuringSession');continue;}
     if(!ex||set.loadConvention!==ex.loadConvention||set.unit!==ex.unit||ex.measurement.kind!=='reps'||['bodyweight','assistance'].includes(ex.loadConvention)){reject('unsupportedUnit');continue;}
     if(ex.loadConvention==='machine-stack'&&!/^[a-f0-9]{64}$/.test(set.machineId||'')){reject('unknownMachine');continue;}
     if(set.quality!==true||set.success!==true){reject('qualityOrSuccessUnknown');continue;}

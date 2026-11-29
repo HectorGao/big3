@@ -1,0 +1,10 @@
+{
+  "id": "reverse-pec-deck",
+  "original": "art-originals/reverse-pec-deck-exec-f988ace4-d6e6-42d3-ab5c-e5bc3ecfc96c.png",
+  "source": "original-imagegen",
+  "status": "reviewed",
+  "reviewNotes": "胸朝器械，始末阶段双手均握把；臂向两侧打开。",
+  "reviewScope": "assistant-visual-screening-not-professional-coach",
+  "reviewDate": "2026-11-29",
+  "prompt": "REVERSE PEC DECK rear delt fly. User faces inward toward machine, CHEST against vertical pad. Three-quarter REAR view clearly show upper back and both hands. (1) arms in front of shoulders holding handles, elbows softly bent. (2) open arms outward to sides, slight elbow bend unchanged. (3) arms reach T shape near the torso plane, contest pad remains in contact. No elbow row motion and no cable cross."
+}

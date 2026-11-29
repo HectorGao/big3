@@ -1,0 +1,10 @@
+{
+  "id": "cable-pull-through",
+  "original": "art-originals/cable-pull-through-exec-141b81fb-187f-4a49-b123-f7cab5b8f548.png",
+  "source": "original-imagegen",
+  "status": "reviewed",
+  "reviewNotes": "绳索从腿间穿过，手臂直；站立、后移和回站依次可辨。",
+  "reviewScope": "assistant-visual-screening-not-professional-coach",
+  "reviewDate": "2026-11-29",
+  "prompt": "Standing CABLE PULL-THROUGH, quarter side view. Athlete faces AWAY from low pulley. Taut low cable and short rope pass BETWEEN thighs from BEHIND to both hands joined low. (1) standing tall holding rope in front of thighs. (2) hips pushed behind, knees softly bent, torso inclines, hands hang between legs. (3) extend hips to stand, cable still between thighs, no swinging arms or leaning backward. Same station behind from start to finish."
+}

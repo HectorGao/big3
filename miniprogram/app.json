@@ -13,7 +13,9 @@
     {"root":"media-hinge","pages":["detail"]},
     {"root":"media-push","pages":["detail"]},
     {"root":"media-pull","pages":["detail"]},
-    {"root":"media-core","pages":["detail"]}
+    {"root":"media-core","pages":["detail"]},
+    {"root":"media-extra-a","pages":["detail"]},
+    {"root":"media-extra-b","pages":["detail"]}
   ],
   "style":"v2",
   "sitemapLocation":"sitemap.json"

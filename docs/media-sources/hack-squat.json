@@ -1,0 +1,10 @@
+{
+  "id": "hack-squat",
+  "original": "art-originals/hack-squat-exec-69477666-41d3-4948-844c-cfffcefe0e3e.png",
+  "source": "original-imagegen",
+  "status": "reviewed",
+  "reviewNotes": "踏板、肩垫和靠背清楚；三阶段脚掌位置稳定，屈膝方向可辨。",
+  "reviewScope": "assistant-visual-screening-not-professional-coach",
+  "reviewDate": "2026-11-29",
+  "prompt": "Three-quarter side view of a plate-loaded HACK SQUAT SLED: two diagonal steel rails, shoulder pads above back pad, both feet on fixed bottom platform. (1) Nearly tall, knees slightly unlocked, back and shoulders in contact with moving pad. (2) sled halfway down, hips and knees flex. (3) sled lowered to thighs roughly parallel, heels grounded and knees following toes; true sled squat, same rails, pad and platform alignment."
+}
