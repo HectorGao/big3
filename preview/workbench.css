@@ -130,3 +130,33 @@ dialog{border:1px solid var(--line);border-radius:8px;padding:24px;width:min(680
   }
   .training-equipment .type-choice input {width: 16px; height: 16px; min-height: 16px; margin: 0}
 }
+
+.previous-workout {
+  margin: 14px 0;
+  padding: 12px 16px;
+  background: #eeede7;
+  border-inline-start: 3px solid #818b78;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.previous-label, .history-empty {color: var(--muted); font-size: 13px}
+.previous-workout strong {font-size: 18px; font-variant-numeric: tabular-nums}
+.previous-workout summary {width: fit-content; min-height: 44px; padding-block: 10px; color: var(--accent); cursor: pointer}
+.previous-workout summary:focus-visible {outline: 3px solid var(--focus)}
+.previous-entry {display: grid; grid-template-columns: 94px minmax(0,1fr); gap: 12px; padding-block: 8px; border-top: 1px solid var(--line)}
+.previous-entry small {display: block; color: var(--muted)}
+.history-empty {margin-block: 10px}
+.page-heading [data-action="free-log"] {flex-shrink: 0}
+#free-log-form .error:empty, .history-error:empty {display: none}
+#free-log-form > .primary {margin-top: 12px; min-width: 140px}
+#history-edit-form .field input, #free-log-values input {font-variant-numeric: tabular-nums}
+.overview-next .form-actions .outline {align-self: stretch}
+@media (min-width: 701px) {
+  .overview-next .form-actions {display: grid; grid-template-columns: auto auto; align-items: center; gap: 0 12px}
+  .overview-next .form-actions .link {grid-column: 1 / -1; justify-self: end}
+}
+
+.set-target {flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; color: var(--ink); font-size: 13px;}
+.set-target details[open] {width: 100%;}
+.set-target summary {min-height: 44px; padding-block: 12px; color: var(--accent); cursor: pointer;}
+.set-target p {margin: 0 0 8px; overflow-wrap: anywhere;}

@@ -1,5 +1,28 @@
-<view class="page"><view class="eyebrow">TRAINING LOG / 每一步都算数</view><view class="title">力量，有迹可循。</view><view class="error" wx:if="{{error}}">{{error}}</view><view class="grid2 summary"><view><view class="muted">累计训练</view><view class="metric">{{total}} <text class="unit">次</text></view></view><view><view class="muted">当前筛选实际工作组</view><view class="metric">{{workSets}} <text class="unit">组</text></view></view></view><view class="muted">不同器械与自重动作不合并吨位；同主项负荷趋势在概览中分别展示。</view>
+<view class="page"><view class="title">训练记录</view><view class="error" wx:if="{{error}}">{{error}}</view><view class="grid2 summary"><view><view class="muted">累计记录</view><view class="metric">{{total}} <text class="unit">条</text></view></view><view><view class="muted">当前筛选实际工作组</view><view class="metric">{{workSets}} <text class="unit">组</text></view></view></view><view class="muted">不同器械与自重动作不合并吨位；同主项负荷趋势在概览中分别展示。</view>
 <view class="chips space"><button class="{{filter==='all'?'active':''}}" data-id="all" bindtap="filter">全部</button><button wx:for="{{lifts}}" wx:key="id" class="{{filter===item.id?'active':''}}" data-id="{{item.id}}" bindtap="filter">{{item.name}}</button></view>
-<view wx:for="{{history}}" wx:key="id" class="exercise" data-id="{{item.id}}" bindtap="detail" role="button"><view class="row"><text class="exercise-name">{{item.name}} · {{item.label}}</text><text class="tag">RPE {{item.rpe}}</text></view><view class="exercise-meta">{{item.date}} · {{item.count}} 组</view><view class="muted">{{item.completed?'主项目标已完成':'部分完成 · 周期未推进'}}</view></view>
+<view wx:for="{{history}}" wx:key="id" class="exercise" data-id="{{item.id}}" bindtap="detail" role="button"><view class="row"><text class="exercise-name">{{item.name}} · {{item.label}}</text><text wx:if="{{item.rpe!==null}}" class="tag">RPE {{item.rpe}}</text></view><view class="exercise-meta">{{item.date}} · {{item.count}} 组</view><view class="muted">{{item.mode==='free'?'已记录实际组':item.completed?'主项目标已完成':'部分完成 · 周期未推进'}}</view></view>
 <view wx:if="{{!history.length}}" class="empty"><view class="section-title">还没有训练记录</view><view class="muted">完成的每一组，会成为下一次计划的参考。</view><button class="primary space" bindtap="train">开始一次训练 →</button></view></view>
-<view wx:if="{{detail}}" class="modal-mask" bindtap="close"><view class="modal" catchtap="noop"><view class="row"><view class="section-title">{{detail.name}} · {{detail.date}}</view><button class="small" bindtap="close">关闭</button></view><view wx:for="{{detail.sets}}" wx:key="key" class="exercise row"><text>{{item.name || item.exercise}}</text><text>{{item.weight}} kg × {{item.reps}} {{item.unit || '次'}}</text></view><button class="link space" data-id="{{detail.id}}" bindtap="remove">删除这次记录</button></view></view>
+<view wx:if="{{detail}}" class="modal-mask" bindtap="close">
+  <scroll-view class="modal" scroll-y catchtap="noop">
+    <view class="row"><view class="section-title">{{detail.name}} · {{editing?'更正记录':detail.date}}</view><button class="small" bindtap="close">关闭</button></view>
+    <view class="error" wx:if="{{error}}">{{error}}</view>
+    <picker wx:if="{{editing}}" mode="date" value="{{detail.date}}" end="{{today}}" bindchange="editDate"><view class="picker-value">实际训练日期 {{detail.date}} ↓</view></picker>
+    <view wx:for="{{detail.sets}}" wx:key="displayKey" class="exercise">
+      <view class="exercise-name">{{item.name}} · 第 {{item.index}} 组</view>
+      <block wx:if="{{editing && item.done}}">
+        <view class="grid2">
+          <label class="field">{{item.weightUnit}}<input type="digit" value="{{item.weight}}" data-index="{{index}}" data-field="weight" bindinput="editSet" aria-label="实际重量"/></label>
+          <label class="field">{{item.unit}}<input type="number" value="{{item.reps}}" data-index="{{index}}" data-field="reps" bindinput="editSet" aria-label="实际完成量"/></label>
+        </view>
+        <block wx:if="{{detail.mode!=='free'}}">
+          <picker range="{{flagOptions}}" value="{{item.qualityIndex}}" data-index="{{index}}" data-field="qualityIndex" bindchange="editSet"><view class="picker-value">动作合格 {{flagOptions[item.qualityIndex]}} ↓</view></picker>
+          <picker range="{{flagOptions}}" value="{{item.successIndex}}" data-index="{{index}}" data-field="successIndex" bindchange="editSet"><view class="picker-value">成功完成 {{flagOptions[item.successIndex]}} ↓</view></picker>
+          <label wx:if="{{item.unit!=='秒'}}" class="field">实际余力（可留空）<input type="number" value="{{item.rir}}" data-index="{{index}}" data-field="rir" bindinput="editSet" aria-label="实际余力"/></label>
+        </block>
+      </block>
+      <view wx:else>{{item.weight}} {{item.weightUnit}} × {{item.reps}} {{item.unit}} {{item.done?'':'· 未完成'}} {{item.quality===false?'· 动作未合格':''}} {{item.success===false?'· 未成功':''}}</view>
+    </view>
+    <view wx:if="{{editing}}" class="row space"><button class="primary" bindtap="saveEdit">保存更正</button><button class="small" bindtap="cancelEdit">取消</button></view>
+    <view wx:else class="row space"><button class="small" bindtap="edit">更正记录</button><button class="link" bindtap="remove">删除这次记录</button></view>
+  </scroll-view>
+</view>

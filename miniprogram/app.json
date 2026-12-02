@@ -1,5 +1,5 @@
 {
-  "pages": ["pages/overview/overview","pages/today/today","pages/atlas/atlas","pages/history/history","pages/profile/profile"],
+  "pages": ["pages/overview/overview","pages/today/today","pages/atlas/atlas","pages/history/history","pages/profile/profile","pages/free-log/free-log"],
   "window": {"navigationBarTitleText":"举个铁子","navigationBarBackgroundColor":"#f7f6f2","navigationBarTextStyle":"black","backgroundColor":"#f7f6f2"},
   "tabBar": {"color":"#575a52","selectedColor":"#245642","backgroundColor":"#fffefa","borderStyle":"white","list":[
     {"pagePath":"pages/overview/overview","text":"概览"},

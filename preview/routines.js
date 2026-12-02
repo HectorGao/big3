@@ -47,7 +47,7 @@ function routineExtras(){
 function retroDialog(){
  if(!data.profile)throw Error('请先建立训练档案');
  if(data.retroDraft){renderRetro();return;}
- const sources=[...data.favorites.map(r=>({value:'favorite:'+r.id,label:'收藏 · '+r.name})),...data.history.slice(0,12).map(h=>({value:'history:'+h.id,label:h.date+' · '+C.lifts.find(l=>l.id===h.lift).name+' · '+K.labels[h.mode]}))];
+ const sources=[...data.favorites.map(r=>({value:'favorite:'+r.id,label:'收藏 · '+r.name})),...data.history.filter(h=>h.mode!=='free').slice(0,12).map(h=>({value:'history:'+h.id,label:h.date+' · '+C.lifts.find(l=>l.id===h.lift).name+' · '+K.labels[h.mode]}))];
  showDialog(`<div class="dialog-heading"><h2>事后补录</h2>${button(icon('x'),'close','icon-button','aria-label="关闭"')}</div><p class="notice">只填写已发生的训练。导入内容是填写起点，不是已完成记录；不会覆盖进行中的训练。</p><form id="retro-import-form">${field('date','实际训练日期',selectedDate>P.dateKey()?P.dateKey():selectedDate,`type="date" max="${P.dateKey()}" required`)}<label class="field">导入来源<select name="source"><option value="default">默认规划</option>${sources.map(s=>`<option value="${esc(s.value)}">${esc(s.label)}</option>`).join('')}</select></label><div class="grid2"><label class="field">主项<select name="lift">${C.lifts.map(l=>`<option value="${l.id}" ${l.id===lift?'selected':''}>${l.name}</option>`).join('')}</select></label><label class="field">训练日<select name="mode">${['volume','intensity','technique','recovery','deload'].map(m=>`<option value="${m}">${K.labels[m]}</option>`).join('')}</select></label></div><button type="submit" class="primary">导入并填写</button></form>`);
 }
 function createRetro(form){

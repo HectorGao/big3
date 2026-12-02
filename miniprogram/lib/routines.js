@@ -12,6 +12,7 @@
   }
   function snapshot(plan,name){return validate({id:'routine:'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),name:name.trim(),lift:plan.lift,mode:plan.mode,created:new Date().toISOString(),exercises:plan.exercises.map(e=>({id:e.id,sets:Number(e.sets),reps:Number(e.reps),weight:e.weight==null||e.weight===''?null:Number(e.weight),loadConvention:e.loadConvention,machineId:e.machineId||'default'}))});}
   function fromRecord(record){
+    if(record.mode==='free')throw Error('自由记录没有可沿用的专项计划');
     const p=K.frozenPlan({...record,sets:record.sets.filter(s=>s.done).map(s=>({...s,targetWeight:s.weight,targetReps:s.reps}))});
     for(const e of p.exercises){const row=record.sets.find(s=>s.exercise===e.id&&s.done);e.machineId=row.machineId||'default';if(!P.compatibleLoad(row,C.byId(e.id),e.machineId))e.weight=null;}
     return snapshot(p,record.date+' '+C.lifts.find(l=>l.id===record.lift).name);

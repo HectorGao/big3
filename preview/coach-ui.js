@@ -14,7 +14,7 @@ function overview(){
    action=button('建立训练档案','profile','primary');
  }else if(next){
    title=C.lifts.find(l=>l.id===next.lift).name+' · '+next.label;
-   detail=next.date+' · '+next.exercises.length+' 个动作 · 预计 '+next.estimatedMinutes+' 分钟';
+   detail=next.date+' · '+next.exercises.length+' 个动作 · 预计 '+next.duration.label+' 分钟';
    action=button('查看逐组计划','open-plan','primary',`data-date="${next.date}"`);
  }else{
    title='暂无可执行的计划';
@@ -31,7 +31,7 @@ function overview(){
  return heading('训练概览')+`
    <section class="section overview-next">
      <div><p class="metric-label">${session?'进行中的训练':'下一次训练'}</p><h2>${esc(title)}</h2><p class="text-muted">${esc(detail)}</p></div>
-     <div class="form-actions">${action}${session?button('查看训练计划','browse-plan','link'):button('自由选择训练','today','link')}</div>
+     <div class="form-actions">${action}${button('直接记一组','free-log','outline')}${session?button('查看训练计划','browse-plan','link'):button('自由选择训练','today','link')}</div>
    </section>
    <section class="section overview-achievements"><h2>三大项成绩</h2><div class="summary-grid">${metrics}</div></section>
    <section class="section overview-calendar"><div class="section-head"><h2>未来两周</h2>${o.schedule.length?`<span class="text-muted">${o.schedule[0].date} — ${o.schedule.at(-1).date}</span>`:''}</div>
@@ -43,7 +43,7 @@ function overview(){
    <section class="section"><div class="section-head"><h2>恢复与反馈</h2>${button('记录当天状态','feedback','outline')}</div><p class="text-muted">按已记录的负荷、间隔和主观反馈估计恢复状态。</p>
      ${o.recovery.some(m=>m.days!==null||m.level!=='unknown')?`<div class="recovery-list">${o.recovery.map(m=>`<div><strong>${m.name}</strong><span class="tag ${m.level==='rest'?'red':''}">${m.label}</span><p class="text-muted">${esc(m.reason)}</p></div>`).join('')}</div>`:'<p class="text-muted">填写当天反馈后，可查看各肌群的建议。</p>'}
    </section>
-   <section class="section"><h2>最近训练</h2>${o.recent.length?o.recent.map(r=>`<div class="log-row"><span>${r.date} · ${C.lifts.find(l=>l.id===r.lift).name}</span><span>${r.sets.filter(s=>s.done).length} 组 · ${r.completed?'完成目标':r.sessionCompleted?'完成训练':'部分完成'}</span></div>`).join(''):'<p class="text-muted">尚无训练记录。</p>'}</section>`;
+   <section class="section"><h2>最近训练</h2>${o.recent.length?o.recent.map(r=>`<div class="log-row"><span>${r.date} · ${P.recordName(r)}</span><span>${r.sets.filter(s=>s.done).length} 组 · ${r.mode==='free'?P.modes.free:r.completed?'完成目标':r.sessionCompleted?'完成训练':'部分完成'}</span></div>`).join(''):'<p class="text-muted">尚无训练记录。</p>'}</section>`;
 
 }
 function openPlan(date){
@@ -52,11 +52,50 @@ function openPlan(date){
 }
 function feedbackDialog(){sorenessDialog();}
 function manualDialog(){retroDialog();}
+function freeLogDialog(){
+ const date=selectedDate>P.dateKey()?P.dateKey():selectedDate;
+ showDialog(`<div class="row"><h2>直接记一组</h2>${button(icon('x'),'close','icon-button','aria-label="关闭"')}</div>
+   <form id="free-log-form">${field('date','实际日期',date,`type="date" max="${P.dateKey()}" required`)}
+   <label class="field"><span>查找动作</span><input type="search" name="query" placeholder="中文、英文或别名"></label>
+   <label class="field"><span>动作</span><select name="exercise" required><option value="">选择已完成的动作</option>
+   ${C.exercises.map(e=>`<option value="${e.id}">${e.name}</option>`).join('')}</select></label>
+   <div id="free-log-values"></div><p class="error" role="alert"></p><button type="submit" class="primary" disabled>保存实际组</button></form>`);
+}
+function freeLogFields(form){
+ const exercise=C.byId(form.elements.exercise.value);
+ form.querySelector('button[type="submit"]').disabled=!exercise;
+ form.querySelector('#free-log-values').innerHTML=exercise?`<div class="grid2">
+   ${exercise.loadConvention==='bodyweight'?'<div class="field">负荷<span>自重</span></div>':field('weight',exercise.weightUnit,'','type="number" min="0" max="600" step="any" required')}
+   ${field('reps',exercise.unit==='秒'?'保持秒数':'实际完成（'+exercise.unit+'）','','type="number" min="1" max="300" step="1" required')}</div>
+   ${['machine-stack','assistance'].includes(exercise.loadConvention)?field('machineId','设备名称（可选）','','maxlength="80" placeholder="例如：健身房 A · 腿举机"'):''}`:'';
+}
+document.addEventListener('input',event=>{
+ const form=event.target.form;if(form?.id!=='free-log-form'||event.target.name!=='query')return;
+ const select=form.elements.exercise,selected=C.byId(select.value);
+ const matches=C.searchExercises({query:event.target.value});
+ if(selected&&!matches.includes(selected))matches.unshift(selected);
+ select.replaceChildren(new Option(matches.length?'选择已完成的动作':'没有匹配的动作',''),
+   ...matches.map(ex=>new Option(ex.name,ex.id,false,ex.id===selected?.id)));
+});
+document.addEventListener('change',event=>{
+ const form=event.target.form;
+ if(form?.id==='free-log-form'&&event.target.name==='exercise')freeLogFields(form);
+});
+document.addEventListener('submit',event=>{
+ const form=event.target;if(form.id!=='free-log-form')return;
+ event.preventDefault();
+ try{
+   const input=Object.fromEntries(new FormData(form));
+   if(C.byId(input.exercise)?.loadConvention==='bodyweight')input.weight=0;
+   store.logFreeSet(input);data=store.load();dialog.close();render();toast('已保存到训练记录');
+ }catch(e){form.querySelector('[role="alert"]').textContent=e.message;}
+});
 document.addEventListener('click',event=>{const t=event.target.closest('[data-action]');if(!t)return;try{
  const a=t.dataset.action;
  if(a==='open-plan')openPlan(t.dataset.date);
  if(a==='feedback')feedbackDialog();
  if(a==='manual')manualDialog();
+ if(a==='free-log')freeLogDialog();
  if(a==='view-selected'){selectedDate=selectedPlan.date;readiness=K.feedback(data,selectedDate)||{fatigue:2,pain:false};freeMode='';lift=selectedPlan.lift;viewingSession=false;overrides={};planEdits={};dialog.close();location.hash='today';render();}
  if(a==='train-selected'){selectedDate=P.dateKey();readiness=K.feedback(data,selectedDate)||{fatigue:2,pain:false};freeMode='';lift=selectedPlan.lift;viewingSession=false;overrides={};planEdits={};dialog.close();location.hash='today';render();}
  if(a==='skip-plan'){store.event({id:selectedPlan.planId||selectedPlan.date+':'+selectedPlan.lift,kind:'skip',date:selectedPlan.date,lift:selectedPlan.lift});data=store.load();dialog.close();render();}

@@ -252,7 +252,7 @@
     if(e.id==='weighted-bridge')e.purpose='补充地面支撑下的髋伸训练，重点训练臀部；不能等同替代腿弯举的屈膝功能，与凳上臀推分别校准';
     e.primaryMuscles=primary[e.id]||e.primaryMuscles;
     e.secondaryMuscles=e.muscles.filter(m=>!e.primaryMuscles.includes(m));
-    e.media={...e.media,status:media[e.id]?.status||'pending',available:media[e.id]?.status==='reviewed',frames:media[e.id]?.frames||[],thumbnail:media[e.id]?.thumbnail,phaseCues:phaseCues[e.id]||e.steps.slice(0,e.media.phases.length)};
+    e.media={...e.media,status:media[e.id]?.status||'pending',available:media[e.id]?.status==='reviewed',reviewLabel:media[e.id]?.status==='reviewed'?'AI 生成示意 · 已做视觉筛查 · 待专业教练复核':'AI 生成示意 · 待视觉筛查',frames:media[e.id]?.frames||[],thumbnail:media[e.id]?.thumbnail,phaseCues:phaseCues[e.id]||e.steps.slice(0,e.media.phases.length)};
     if(e.id==='side-plank'||e.id==='suitcase-hold')e.measurement.sideInstructions='左右分别保持指定秒数';
   }
   const index=new Map(exercises.map(e=>[e.id,e]));

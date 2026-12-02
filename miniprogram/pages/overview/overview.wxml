@@ -13,6 +13,7 @@
       <view class="muted">{{report.next.date}} · {{report.next.reason}}</view>
       <button class="primary space" data-date="{{report.next.date}}" bindtap="open">查看逐组计划</button>
     </view>
+    <button class="space" bindtap="freeLog">直接记一组</button>
     <button bindtap="train" class="{{report.next?'space':'primary'}}">自由选择训练</button>
   </view>
 
@@ -50,7 +51,7 @@
     </view>
     <view class="muted">分别统计三大项实际完成的工作组与训练量（kg·次），不合并器械标重。</view>
   </view>
-  <view class="section"><view class="section-title">最近训练</view><view wx:if="{{report && !report.recent.length}}" class="muted">截至所选日期还没有训练记录。</view><view wx:for="{{report.recent}}" wx:key="id" class="recovery">{{item.date}} · {{item.lift==='squat'?'深蹲':item.lift==='bench'?'卧推':'硬拉'}} · {{item.sets.length}} 组 · {{item.completed?'完成目标':'部分完成'}}</view></view>
+  <view class="section"><view class="section-title">最近训练</view><view wx:if="{{report && !report.recent.length}}" class="muted">截至所选日期还没有训练记录。</view><view wx:for="{{report.recent}}" wx:key="id" class="recovery">{{item.date}} · {{item.name}} · {{item.sets.length}} 组 · {{item.mode==='free'?'自由记录':item.completed?'完成目标':'部分完成'}}</view></view>
   <view class="section row"><text>主动开启单次 PB 测试</text><switch color="#245642" checked="{{maxTesting}}" bindchange="testing"/></view>
   <view class="muted">默认采用次极限评估。单次测试仅向满足条件的有经验用户推荐。</view>
 </view>
