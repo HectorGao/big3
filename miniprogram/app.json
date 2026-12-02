@@ -1,7 +1,7 @@
 {
   "pages": ["pages/overview/overview","pages/today/today","pages/atlas/atlas","pages/history/history","pages/profile/profile"],
-  "window": {"navigationBarTitleText":"举个铁子","navigationBarBackgroundColor":"#fafbf9","navigationBarTextStyle":"black","backgroundColor":"#fafbf9"},
-  "tabBar": {"color":"#767d77","selectedColor":"#cf4141","backgroundColor":"#ffffff","borderStyle":"white","list":[
+  "window": {"navigationBarTitleText":"举个铁子","navigationBarBackgroundColor":"#f7f6f2","navigationBarTextStyle":"black","backgroundColor":"#f7f6f2"},
+  "tabBar": {"color":"#575a52","selectedColor":"#245642","backgroundColor":"#fffefa","borderStyle":"white","list":[
     {"pagePath":"pages/overview/overview","text":"概览"},
     {"pagePath":"pages/today/today","text":"今日训练"},
     {"pagePath":"pages/atlas/atlas","text":"肌肉图谱"},

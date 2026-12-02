@@ -2,8 +2,49 @@ const K=globalThis.MuscleCoach;
 let selectedPlan=null,figurePhase=0;
 function overview(){
  const o=K.overview(data,selectedDate);
- const metrics=o.achievements.map(a=>`<article class="lift-summary"><h2>${a.name}</h2><div class="metric-value">${a.measured?a.measured.weight:'—'}<small>kg 实测单次最佳</small></div><p class="text-muted">${a.measured?esc(a.measured.date+' · '+a.measured.source):'尚无单次 PB 记录'}</p><div class="estimated">e1RM ${a.latest?a.latest.range+' kg':'—'}</div><p class="text-muted">${a.latest?esc(a.latest.date+' · '+a.latest.weight+' kg × '+a.latest.reps+' · '+a.latest.confidence):'完成多次组后显示估算'}</p>${a.points.length?`<div class="mini-trend">${a.points.slice(-8).map(p=>`<div><span style="height:${Math.max(8,p.low/Math.max(...a.points.map(x=>x.high))*60)}px"></span><small>${p.low}</small><small>${p.date.slice(5)}</small></div>`).join('')}</div>`:''}</article>`).join('');
- return heading('训练概览','实际记录驱动 · 两周滚动安排','TRAINING OVERVIEW')+(!data.profile?`<div class="notice">建立基础档案后开始规划。${button('建立档案','profile','primary')}</div>`:'')+`<div class="summary-grid">${metrics}</div><section class="section"><div class="section-head"><h2>下一次建议</h2>${button('自由选择训练','today','outline')}</div>${o.next?`<h2>${o.next.date} · ${C.byId(o.next.lift).name} · ${o.next.label}</h2><p class="text-muted">${esc(o.next.reason)}</p>${button('查看逐组计划','open-plan','primary',`data-date="${o.next.date}"`)}`:'<p class="text-muted">当前没有可执行建议，请检查档案与恢复状态。</p>'}</section><section class="section"><div class="section-head"><h2>未来两周</h2><span class="text-muted">建议，不是已完成记录</span></div><div class="calendar">${o.schedule.map(p=>`<button class="calendar-day ${p.mode} ${p.date===P.dateKey()?'today':''} ${p.date===selectedDate?'selected-date':''}" data-action="open-plan" data-date="${p.date}"><small>${p.date.slice(5)}</small><strong>${p.lift?C.lifts.find(l=>l.id===p.lift).name:p.label}</strong><span>${p.lift?p.label:''}</span></button>`).join('')}</div></section><section class="section"><h2>恢复与反馈</h2><p class="text-muted">基于已记录负荷、时间与主观反馈的分档估计，不是生理恢复率。</p>${button('记录今天状态','feedback','outline')}<div class="recovery-list">${o.recovery.map(m=>`<div><strong>${m.name}</strong><span class="tag ${m.level==='rest'?'red':''}">${m.label}</span><p class="text-muted">${esc(m.reason)}</p></div>`).join('')}</div></section><section class="section"><h2>近八周训练量</h2><p class="text-muted">仅主项实际成功工作组；热身不计。三项分别统计，不混合器械标重。</p><div class="summary-grid">${o.trends.map(t=>`<article class="lift-summary"><h3>${t.name} · 近 28 天 ${t.count} 次</h3><div class="mini-trend">${t.weeks.map(w=>`<div title="${w.start} 至 ${w.end}：${w.sets} 组，${w.volume} kg·次"><span style="height:${w.volume?Math.max(3,w.volume/Math.max(...t.weeks.map(x=>x.volume),1)*80):0}px"></span><small>${w.sets} 组</small><small>${w.volume}</small><small>${w.end.slice(5)}</small></div>`).join('')}</div><p class="text-muted">每列为一周：工作组 / kg·次</p></article>`).join('')}</div></section><section class="section"><h2>最近训练</h2>${o.recent.length?o.recent.map(r=>`<div class="log-row"><span>${r.date} · ${C.lifts.find(l=>l.id===r.lift).name}</span><span>${r.sets.filter(s=>s.done).length} 组 · ${r.completed?'完成目标':'部分完成'}</span></div>`).join(''):'<p class="text-muted">尚无训练记录。</p>'}</section>`;
+ const next=o.next,session=data.session;
+ let title,detail,action;
+ if(session){
+   title=C.lifts.find(l=>l.id===session.lift).name+' · '+K.labels[session.mode];
+   detail=session.date+' · 已完成 '+session.sets.filter(row=>row.done).length+' / '+session.sets.length+' 组';
+   action=button('继续当前训练','resume','primary');
+ }else if(!data.profile){
+   title='建立第一份训练计划';
+   detail='填写训练经验和可训练日，即可查看动作、组数与建议重量。三大项成绩可稍后补充。';
+   action=button('建立训练档案','profile','primary');
+ }else if(next){
+   title=C.lifts.find(l=>l.id===next.lift).name+' · '+next.label;
+   detail=next.date+' · '+next.exercises.length+' 个动作 · 预计 '+next.estimatedMinutes+' 分钟';
+   action=button('查看逐组计划','open-plan','primary',`data-date="${next.date}"`);
+ }else{
+   title='暂无可执行的计划';
+   detail='核对可训练日与恢复状态后，重新安排训练。';
+   action=button('查看训练档案','profile','primary');
+ }
+ const metrics=o.achievements.map(a=>`<article class="lift-summary">
+   <h3>${a.name}</h3><div class="metric-value">${a.measured?a.measured.weight:'—'}${a.measured?'<small>kg</small>':''}</div>
+   <p class="metric-label">实测单次最佳</p>${a.measured?`<p class="text-muted">${esc(a.measured.date+' · '+a.measured.source)}</p>`:''}
+   <div class="estimated">估算单次（e1RM） ${a.latest?a.latest.range+' kg':'—'}</div>
+   ${a.latest?`<p class="text-muted">${esc(a.latest.date+' · '+a.latest.weight+' kg × '+a.latest.reps+' · '+a.latest.confidence)}</p>`:''}
+   ${a.points.length?`<details class="estimate-trend"><summary>近期估算趋势</summary><div class="mini-trend">${a.points.slice(-8).map(p=>`<div><span style="height:${Math.max(8,p.low/Math.max(...a.points.map(x=>x.high))*60)}px"></span><small>${p.low}</small><small>${p.date.slice(5)}</small></div>`).join('')}</div></details>`:''}
+ </article>`).join('');
+ return heading('训练概览')+`
+   <section class="section overview-next">
+     <div><p class="metric-label">${session?'进行中的训练':'下一次训练'}</p><h2>${esc(title)}</h2><p class="text-muted">${esc(detail)}</p></div>
+     <div class="form-actions">${action}${session?button('查看训练计划','browse-plan','link'):button('自由选择训练','today','link')}</div>
+   </section>
+   <section class="section overview-achievements"><h2>三大项成绩</h2><div class="summary-grid">${metrics}</div></section>
+   <section class="section overview-calendar"><div class="section-head"><h2>未来两周</h2>${o.schedule.length?`<span class="text-muted">${o.schedule[0].date} — ${o.schedule.at(-1).date}</span>`:''}</div>
+     ${o.schedule.length?`<div class="calendar">${o.schedule.map(p=>`<button class="calendar-day ${p.mode} ${p.date===P.dateKey()?'today':''} ${p.date===selectedDate?'selected-date':''}" data-action="open-plan" data-date="${p.date}" aria-label="${p.date} ${p.lift?C.lifts.find(l=>l.id===p.lift).name+' ':''}${p.label}" ${p.date===P.dateKey()?'aria-current="date"':''}><small>${p.date.slice(5)}${p.date===P.dateKey()?' · 今天':''}</small><strong>${p.lift?C.lifts.find(l=>l.id===p.lift).name:p.label}</strong>${p.lift?`<span>${p.label}</span>`:''}</button>`).join('')}</div>`:'<p class="text-muted">建立档案后，将按可训练日排出两周计划。</p>'}
+   </section>
+   <section class="section overview-volume"><h2>近八周主项训练量</h2><p class="text-muted">各主项独立统计实际成功工作组。每列为一周，显示组数与总负荷（kg·次）。</p>
+     ${o.trends.some(t=>t.weeks.some(w=>w.sets))?`<div class="summary-grid">${o.trends.map(t=>`<article class="lift-summary"><h3>${t.name} · 近 28 天 ${t.count} 次</h3><div class="mini-trend">${t.weeks.map(w=>`<div title="${w.start} 至 ${w.end}：${w.sets} 组，${w.volume} kg·次"><span style="height:${w.volume?Math.max(3,w.volume/Math.max(...t.weeks.map(x=>x.volume),1)*80):0}px"></span><small>${w.sets} 组</small><small>${w.volume}</small><small>${w.end.slice(5)}</small></div>`).join('')}</div></article>`).join('')}</div>`:'<p class="text-muted">近八周还没有主项工作组记录。</p>'}
+   </section>
+   <section class="section"><div class="section-head"><h2>恢复与反馈</h2>${button('记录当天状态','feedback','outline')}</div><p class="text-muted">按已记录的负荷、间隔和主观反馈估计恢复状态。</p>
+     ${o.recovery.some(m=>m.days!==null||m.level!=='unknown')?`<div class="recovery-list">${o.recovery.map(m=>`<div><strong>${m.name}</strong><span class="tag ${m.level==='rest'?'red':''}">${m.label}</span><p class="text-muted">${esc(m.reason)}</p></div>`).join('')}</div>`:'<p class="text-muted">填写当天反馈后，可查看各肌群的建议。</p>'}
+   </section>
+   <section class="section"><h2>最近训练</h2>${o.recent.length?o.recent.map(r=>`<div class="log-row"><span>${r.date} · ${C.lifts.find(l=>l.id===r.lift).name}</span><span>${r.sets.filter(s=>s.done).length} 组 · ${r.completed?'完成目标':r.sessionCompleted?'完成训练':'部分完成'}</span></div>`).join(''):'<p class="text-muted">尚无训练记录。</p>'}</section>`;
+
 }
 function openPlan(date){
  const p=K.rolling(data,selectedDate).find(p=>p.date===date);if(!p)return;selectedPlan=p;

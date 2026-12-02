@@ -1,6 +1,6 @@
 /* Version identity remains visible in the compact mobile header. */
 .topbar>span.product-heading{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0;letter-spacing:0}
-.product-heading>strong{font-size:15px;color:#263831;white-space:nowrap}.product-heading>b{font-size:12px;font-weight:400;color:#748178}
+.product-heading>strong{font-size:15px;color:#263831;white-space:nowrap}.product-heading>b{font-size:12px;font-weight:400;color:var(--muted)}
 .version-chip{min-height:32px;padding:4px 8px;background:#edf2ef;color:#526a60;border:1px solid #d8e3dc;border-radius:4px;font-size:11px;font-variant-numeric:tabular-nums}
 .version-footer{padding:4px 0;background:transparent;color:#67766d;font-size:11px;text-align:left;min-height:32px;font-weight:400}
 .release-version{font-size:30px;font-weight:650;margin:24px 0 18px}.release-version small{display:block;font-size:12px;color:#78837d;font-weight:400;margin-top:10px}.release-changes{padding-left:20px;line-height:2;font-size:14px}

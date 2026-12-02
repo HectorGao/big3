@@ -1,8 +1,7 @@
 (function(){
- const release={name:'举个铁子',latin:'JUGE TIEZI',version:'0.3.0',build:'20261129.1',date:'2026-11-29',changes:[
-  '动作库增至 80 项，支持搜索别名、筛选器械与肌群、分阶段看图解',
-  '按场地具体器械规划；训练中可换入备用动作，保留实际完成组',
-  '事后补录可从完整动作库加入实际练过的动作'
+ const release={name:'举个铁子',latin:'JUGE TIEZI',version:'0.3.1',build:'20261203.1',date:'2026-12-03',changes:[
+  '训练概览优先显示下一步，三大项成绩和训练日历更容易查看',
+  '网页和微信训练页面采用暖灰底色与深绿主按钮，调整文字层级和手机布局'
  ]};
  if(typeof module!=='undefined')module.exports=release;else globalThis.MuscleRelease=release;
 })();
