@@ -31,6 +31,25 @@ test('account API persists isolated records, enforces permissions, and rejects s
   api.close();api=createApi({dbPath,origin:()=>origin});assert.equal((await call(alice,'state')).data.data.profile.weight,81);
  });
  let first;
+ await t.test('a v4 device with even the latest revision cannot replace an upgraded account',async()=>{
+  const saved=(await call(bob,'state')).data;
+  assert.equal(saved.data.version,4);
+  const raw=JSON.stringify(saved.data,null,2),cache={[Store.KEY]:raw};
+  const store=Store.createStore({getStorageSync:k=>cache[k],setStorageSync:(k,v)=>{cache[k]=v;}});
+  store.logFreeSet({date:require('../miniprogram/lib/planner').dateKey(),exercise:'curl',weight:10,reps:8});
+  assert.equal(cache[Store.KEY+'-v4-backup'],raw);
+  const upgraded=store.load();
+  const put=await call(bob,'state','PUT',{revision:saved.revision,data:upgraded});
+  assert.equal(put.status,200);
+  for(const revision of [saved.revision,put.data.revision]){
+   const old=await call(bob,'state','PUT',{revision,data:saved.data});
+   assert.equal(old.status,409);assert.match(old.data.error,/档案已升级/);
+  }
+  assert.deepEqual((await call(bob,'state')).data.data,upgraded);
+  const archive=await call(admin,'admin/backup','POST',{});
+  assert.equal(archive.status,200);
+  assert.deepEqual(archive.data.users.find(u=>u.user.username==='bob').data,upgraded);
+ });
  await t.test('board keeps text literal and restricts moderation to owner/admin',async()=>{
   const body='100 kg lightweight 💪 <img src=x onerror=alert(1)>';
   assert.equal((await call(alice,'messages','POST',{body})).status,201);

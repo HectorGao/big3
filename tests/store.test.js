@@ -1,11 +1,11 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {createStore}=require('../miniprogram/lib/store');
+const {createStore,KEY,empty}=require('../miniprogram/lib/store');
 const P=require('../miniprogram/lib/planner');
 const profile={age:30,weight:75,experience:'trained',goal:'strength',days:[1,3,5],increment:2.5,pb:{}};
 function setup(){const memory={};const driver={getStorageSync:k=>memory[k],setStorageSync:(k,v)=>{memory[k]=v;}};return {memory,driver,store:createStore(driver)};}
 test('storage round trip and raw export preserve actual user data',()=>{
- const {store}=setup();const d=store.load();d.profile=profile;store.save(d);assert.deepEqual(store.load().profile,profile);assert.equal(JSON.parse(store.exportRaw()).version,4);
+ const {store}=setup();const d=store.load();d.profile=profile;store.save(d);assert.deepEqual(store.load().profile,profile);assert.equal(JSON.parse(store.exportRaw()).version,5);
 });
 test('corrupt storage is not silently replaced',()=>{const {store,driver}=setup();driver.setStorageSync('three-lift-v1','bad-json');assert.throws(()=>store.load(),/未覆盖/);assert.equal(store.exportRaw(),'bad-json');});
 test('write failure is surfaced',()=>{const {store,driver}=setup();driver.setStorageSync=()=>{throw Error('quota');};assert.throws(()=>store.save(store.load()),/quota/);});
@@ -21,4 +21,14 @@ test('old session cannot clear a different active workout',()=>{
 });
 test('cross-day archive uses conservative finish date for recovery',()=>{
  const {store}=setup();const s=P.createSession(P.makePlan({profile,lift:'squat'}));s.date='2026-09-01';s.sets[0].weight=10;s.sets[0].calibrationRequired=false;s.sets[0].done=true;store.save({...store.load(),profile,session:s});assert.equal(store.finish(s).date,P.dateKey());
+});
+
+test('newer local archives and a failed v4 migration backup cannot be overwritten',()=>{
+ const cache={[KEY]:JSON.stringify({...empty(),version:6})};
+ const driver={getStorageSync:k=>cache[k],setStorageSync:(k,v)=>{if(k.endsWith('-v4-backup'))throw Error('quota');cache[k]=v;}};
+ const store=createStore(driver),future=cache[KEY];
+ assert.throws(()=>store.save(empty()),/更新版本/);assert.equal(store.exportRaw(),future);
+ const old=JSON.stringify({...empty(),version:4},null,2);cache[KEY]=old;
+ assert.equal(store.load().version,5);
+ assert.throws(()=>store.save(store.load()),/quota/);assert.equal(store.exportRaw(),old);
 });

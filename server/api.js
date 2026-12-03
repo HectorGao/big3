@@ -32,14 +32,14 @@ function createApi({dbPath,origin,production=process.env.NODE_ENV==='production'
  async function encode(password){const salt=crypto.randomBytes(16).toString('hex'),key=await scrypt(password,salt,64);return salt+':'+key.toString('hex');}
  async function match(password,encoded){const [salt,key]=(encoded||'00000000000000000000000000000000:'+('00'.repeat(64))).split(':');const candidate=await scrypt(password,salt,64);return crypto.timingSafeEqual(candidate,Buffer.from(key,'hex'));}
  function credentials(data){const username=String(data.username||'').trim().toLowerCase(),password=data.password;if(!/^[a-z0-9_]{3,24}$/.test(username)||typeof password!=='string'||password.length<8||password.length>128)throw fail(400,'用户名使用 3–24 位字母、数字或下划线；密码需 8–128 位');return {username,password};}
- async function createUser(input,isSetup){
+ async function createUser(input,isSetup,version=Store.VERSION){
   const {username,password}=credentials(input),encoded=await encode(password);let u;
   db.exec('BEGIN IMMEDIATE');
   try{
    const exists=!!db.prepare("SELECT 1 FROM users WHERE role='admin' LIMIT 1").get();if(isSetup&&exists)throw fail(409,'管理员已初始化');if(!isSetup&&!exists)throw fail(409,'请由站点负责人先初始化管理员');
    u={id:crypto.randomUUID(),username,password:encoded,role:isSetup?'admin':'member',consent:input.consent===true?1:0,created:new Date().toISOString()};
    db.prepare('INSERT INTO users(id,username,password,role,consent,created) VALUES(?,?,?,?,?,?)').run(u.id,u.username,u.password,u.role,u.consent,u.created);
-   db.prepare('INSERT INTO states VALUES(?,?,?,?)').run(u.id,0,JSON.stringify(Store.empty()),u.created);log(u.id,isSetup?'setup':'register',u.id);db.exec('COMMIT');
+   db.prepare('INSERT INTO states VALUES(?,?,?,?)').run(u.id,0,JSON.stringify({...Store.empty(),version}),u.created);log(u.id,isSetup?'setup':'register',u.id);db.exec('COMMIT');
   }catch(e){db.exec('ROLLBACK');if(String(e.message).includes('UNIQUE'))throw fail(409,'用户名已被使用');throw e;}
   return u;
  }
@@ -70,7 +70,7 @@ function createApi({dbPath,origin,production=process.env.NODE_ENV==='production'
     throttle('auth:'+req.socket.remoteAddress);const input=await body(req),{username,password}=credentials(input);
     if(route.endsWith('/login')){const u=db.prepare('SELECT * FROM users WHERE username=?').get(username);if(!await match(password,u?.password)||!u||production&&u.is_demo)throw fail(401,'用户名或密码不正确');newSession(u,res);return true;}
     if(input.privacyAccepted!==true)throw fail(400,'请确认档案与管理员访问说明');
-    const u=await createUser(input,route.endsWith('/setup'));
+    const u=await createUser(input,route.endsWith('/setup'),Number(req.headers['x-big3-data-version'])>=Store.VERSION?Store.VERSION:4);
     newSession(u,res);return true;
    }
    if(!user)throw fail(401,'请先登录');
@@ -81,9 +81,16 @@ function createApi({dbPath,origin,production=process.env.NODE_ENV==='production'
    if(route==='/api/state'&&req.method==='PUT'){
     const input=await body(req);if(!Number.isInteger(input.revision)||input.revision<0)throw fail(400,'同步版本无效');
     try{Store.validate(input.data);}catch(e){throw fail(400,e.message);}
+    if(input.data.version<5&&input.data.history.some(record=>record.mode==='free'))throw fail(400,'自由记录需要 v5 或更新的档案格式');
     const serialized=JSON.stringify(input.data);if(Buffer.byteLength(serialized)>5000000)throw fail(413,'档案超过 5 MB');
-    const changed=db.prepare('UPDATE states SET data=?,revision=revision+1,updated=? WHERE user_id=? AND revision=?').run(serialized,new Date().toISOString(),user.id,input.revision);
-    if(!changed.changes)throw fail(409,'其他设备已更新，请先解决同步冲突');if(debug)log(actor.id,'debug-save',user.id);send(res,200,{revision:input.revision+1});return true;
+    // A cached older app can know the new revision even though it cannot read the new format.
+    const changed=db.prepare("UPDATE states SET data=?,revision=revision+1,updated=? WHERE user_id=? AND revision=? AND json_extract(data,'$.version')<=?").run(serialized,new Date().toISOString(),user.id,input.revision,input.data.version);
+    if(!changed.changes){
+      const current=db.prepare("SELECT json_extract(data,'$.version') AS version FROM states WHERE user_id=?").get(user.id);
+      if(current.version>input.data.version)throw fail(409,'账号档案已升级，请更新应用或刷新页面后再同步');
+      throw fail(409,'其他设备已更新，请先解决同步冲突');
+    }
+    if(debug)log(actor.id,'debug-save',user.id);send(res,200,{revision:input.revision+1});return true;
    }
    if(route==='/api/messages'&&req.method==='GET'){const rows=db.prepare('SELECT m.id,m.body,m.topic,m.created,m.hidden,u.username,u.id userId,u.is_demo demo FROM messages m JOIN users u ON m.user_id=u.id '+(actor.role==='admin'?'':'WHERE m.hidden=0 OR m.user_id=? ')+'ORDER BY m.id DESC LIMIT 100').all(...(actor.role==='admin'?[]:[user.id]));send(res,200,{messages:rows.reverse()});return true;}
    if(route==='/api/messages'&&req.method==='POST'){throttle('post:'+user.id,20);const input=await body(req),text=typeof input.body==='string'?input.body.trim():'',topic=input.topic||'training';if(!text||text.length>280)throw fail(400,'内容需为 1–280 个字符');if(!['training','idea','question'].includes(topic))throw fail(400,'交流分类无效');db.prepare('INSERT INTO messages(user_id,body,topic,created) VALUES(?,?,?,?)').run(user.id,text,topic,new Date().toISOString());if(debug)log(actor.id,'debug-post',user.id);send(res,201,{ok:true});return true;}

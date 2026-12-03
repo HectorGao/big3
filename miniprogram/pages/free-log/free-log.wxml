@@ -1,0 +1,14 @@
+<view class="page">
+  <view class="title">直接记一组</view>
+  <view class="field"><view class="label">实际日期</view><picker mode="date" end="{{today}}" value="{{date}}" data-field="date" bindchange="field"><view class="choice">{{date}} ▾</view></picker></view>
+  <view class="field"><view class="label">查找动作</view><input type="text" placeholder="中文、英文或别名" bindinput="search" aria-label="查找动作"/></view>
+  <view class="field"><view class="label">动作</view><picker range="{{options}}" range-key="name" value="{{index}}" bindchange="pick"><view class="choice">{{options[index].name}} ▾</view></picker></view>
+  <view wx:if="{{exercise}}">
+    <view class="field" wx:if="{{exercise.loadConvention!=='bodyweight'}}"><view class="label">{{exercise.weightUnit}}</view><input type="digit" value="{{weight}}" data-field="weight" bindinput="field" aria-label="{{exercise.weightUnit}}"/></view>
+    <view wx:else class="field">负荷 · 自重</view>
+    <view class="field"><view class="label">{{exercise.unit==='秒'?'保持秒数':'实际完成（'+exercise.unit+'）'}}</view><input type="number" value="{{reps}}" data-field="reps" bindinput="field" aria-label="实际完成量"/></view>
+    <view class="field" wx:if="{{exercise.loadConvention==='machine-stack' || exercise.loadConvention==='assistance'}}"><view class="label">设备名称（可选）</view><input value="{{machineId}}" maxlength="80" data-field="machineId" bindinput="field" placeholder="例如：健身房 A · 腿举机"/></view>
+  </view>
+  <view wx:if="{{error}}" class="error">{{error}}</view>
+  <button class="primary" disabled="{{!exercise || saving}}" bindtap="save">保存实际组</button>
+</view>

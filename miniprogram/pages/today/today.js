@@ -2,37 +2,67 @@ const C=require('../../lib/catalog');
 const P=require('../../lib/planner');
 const S=require('../../lib/science');
 const K=require('../../lib/coach');
+const backupKey=plan=>[plan.date,plan.lift,plan.mode].join(':');
+function swapChoices(data,plan,id,backup,liveSets=[]){
+ const args={replaceId:id,liveSets};
+ const recommended=K.exerciseOptions(data,plan,{...args,recommended:true}).map(e=>e.id);
+ const options=K.exerciseOptions(data,plan,args).filter(option=>!option.disabledReason);
+ const rank=e=>e.id===backup?-2:recommended.includes(e.id)?recommended.indexOf(e.id):recommended.length;
+ return options.sort((a,b)=>rank(a)-rank(b)).map(e=>({id:e.id,name:e.name,reason:e.matchReason,
+  label:(e.id===backup?'备用 · ':recommended.includes(e.id)?'推荐 · ':'')+e.name+' · '+e.equipment}));
+}
 Page({
- data:{foldedExercises:{},allPlanCollapsed:false,viewFrozen:false,selectedDate:P.dateKey(),freeMode:'',modeIndex:0,modeLabels:['按规划','技术日','容量日','强度日','恢复日','冲刺日'],modeValues:['','technique','volume','intensity','recovery','test'],lifts:C.lifts,lift:'squat',selected:['quads','glutes','core'],side:'front',plan:null,session:null,showSession:true,straightSets:S.straightSets,fatigueLevels:S.fatigueLevels,readiness:{fatigue:2,pain:false},error:'',detail:null,remaining:0,upcoming:[],rirOptions:['未记录','0 · 无余力','1 · 还能做 1 次','2 · 还能做 2 次','3 · 还能做 3 次','4 · 还能做 4 次','5 · 至少还能做 5 次']},
+ data:{exerciseNames:Object.fromEntries(C.exercises.map(e=>[e.id,e.name])),timeLabels:K.timeBudgets.map(m=>m?m+' 分钟':'不限'),timeIndex:0,foldedExercises:{},allPlanCollapsed:false,viewFrozen:false,selectedDate:P.dateKey(),freeMode:'',modeIndex:0,modeLabels:['按规划','技术日','容量日','强度日','恢复日','冲刺日'],modeValues:['','technique','volume','intensity','recovery','test'],lifts:C.lifts,lift:'squat',selected:['quads','glutes','core'],side:'front',plan:null,session:null,showSession:true,straightSets:S.straightSets,fatigueLevels:S.fatigueLevels,readiness:{fatigue:2,pain:false},error:'',detail:null,remaining:0,upcoming:[],rirOptions:['未记录','0 · 无余力','1 · 还能做 1 次','2 · 还能做 2 次','3 · 还能做 3 次','4 · 还能做 4 次','5 · 至少还能做 5 次']},
  onShow(){const chosen=getApp().globalData.selectedDate;if(chosen){this.setData({selectedDate:chosen,freeMode:'',modeIndex:0});getApp().globalData.selectedDate=null;}const lift=getApp().globalData.selectedLift;if(lift){this.setData({lift,showSession:false});getApp().globalData.selectedLift=null;}this.refresh();clearInterval(this.timer);this.timer=setInterval(()=>this.tick(),1000);},
  chooseDate(e){this.setData({viewFrozen:false,selectedDate:e.detail.value,freeMode:'',modeIndex:0});this.refresh();},
  chooseToday(){this.setData({viewFrozen:false,selectedDate:P.dateKey(),freeMode:'',modeIndex:0});this.refresh();},
  chooseMode(e){const index=Number(e.detail.value);this.setData({viewFrozen:false,freeMode:this.data.modeValues[index],modeIndex:index});this.refresh();},
+ chooseTime(e){try{getApp().store.availableTime(this.data.selectedDate,K.timeBudgets[Number(e.detail.value)]);this.refresh();}catch(error){this.setData({error:error.message});}},
  equipment(e){try{getApp().store.equipment(e.detail.value);this.refresh();}catch(error){this.refresh();this.setData({error:error.message});}},
  onHide(){clearInterval(this.timer);},onUnload(){clearInterval(this.timer);},
  refresh(){try{
   const d=getApp().store.load(),active=d.session&&this.data.showSession,viewDate=active?d.session.date:this.data.selectedDate||P.dateKey();
   this.setData({hasProfile:!!d.profile,equipmentRows:C.equipment.slice(1).map(name=>({name,selected:!d.profile?.equipment||d.profile.equipment.includes(name)}))});
+  const previousByRow={};
+  if(active){
+    const seen=new Set();
+    d.session.sets.forEach((row,index)=>{
+      const machine=row.machineId||'default',key=JSON.stringify([row.exercise,machine]);
+      if(seen.has(key))return;
+      seen.add(key);
+      const records=P.exerciseHistory(d.history,row.exercise,viewDate,machine);
+      const ex=C.byId(row.exercise);
+      const device=['machine-stack','assistance'].includes(ex.loadConvention)?' · '+(machine==='default'?'常用设备':machine):'';
+      previousByRow[index]={title:ex.name+device,device,records};
+    });
+  }
+  this.setData({previousByRow,setTargets:active?d.session.sets.map(P.setTargetText):[]});
   const lift=active?d.session.lift:this.data.lift,item=C.lifts.find(l=>l.id===lift);
   const readiness=K.feedback(d,viewDate)||{fatigue:2,pain:false,soreness:{}};
   const plan=this.data.viewFrozen&&d.session?K.frozenPlan(d.session):K.prescription(d,lift,viewDate,readiness,{mode:this.data.freeMode||undefined});
-  this.setData({allPlanCollapsed:plan.exercises.length>0&&plan.exercises.every(e=>this.data.foldedExercises[e.id]),lift,readiness,selected:item.muscles,side:lift==='deadlift'?'back':'front',session:d.session,plan,testStatus:K.testStatus(d,lift,viewDate,readiness),upcoming:K.rolling(d,viewDate).filter(p=>p.exercises.length).slice(0,5).map(p=>({...p,name:C.lifts.find(l=>l.id===p.lift).name+' · '+p.label})),error:'',date:P.dateKey(),viewDate,sessionLabel:active?K.labels[d.session.mode]:'',sessionMeasure:active&&d.session.sets.some(s=>s.unit==='秒')?'完成量':'次数'});this.tick();
+  if(!active&&!this.data.viewFrozen&&this.planBackups?.[backupKey(plan)])plan.exerciseBackups=this.planBackups[backupKey(plan)];
+  const timeMinutes=d.session&&(active||this.data.viewFrozen)?d.session.availableMinutes||0:d.settings.timeByDate?.[viewDate]||0;
+  this.setData({timeIndex:K.timeBudgets.indexOf(timeMinutes),allPlanCollapsed:plan.exercises.length>0&&plan.exercises.every(e=>this.data.foldedExercises[e.id]),lift,readiness,selected:item.muscles,side:lift==='deadlift'?'back':'front',session:d.session,plan,testStatus:K.testStatus(d,lift,viewDate,readiness),upcoming:K.rolling(d,viewDate).filter(p=>p.exercises.length).slice(0,5).map(p=>({...p,name:C.lifts.find(l=>l.id===p.lift).name+' · '+p.label})),error:'',date:P.dateKey(),viewDate,sessionLabel:active?K.labels[d.session.mode]:'',sessionMeasure:active&&d.session.sets.some(s=>s.unit==='秒')?'完成量':'次数'});this.tick();
  }catch(e){this.setData({error:e.message});}},
+ showLoadSource(e){const row=this.data.session.sets[e.currentTarget.dataset.index];wx.showModal({title:'重量来源',content:row.loadSource||row.source,showCancel:false});},
+ openPrevious(e){const detail=this.data.previousByRow[e.currentTarget.dataset.index];if(detail?.records.length)this.setData({previousDetail:detail});},
+ closePrevious(){this.setData({previousDetail:null});},
  changeLift(e){this.setData({viewFrozen:false,lift:e.currentTarget.dataset.id,showSession:false});this.refresh();},
  browsePlan(){this.setData({showSession:false,viewFrozen:true});this.refresh();},
  resume(){if(this.data.session){this.setData({showSession:true,lift:this.data.session.lift});this.refresh();}},
  fatigue(e){this.setData({'readiness.fatigue':Number(e.detail.value)});this.saveReadiness();},
  pain(e){this.setData({'readiness.pain':e.detail.value});this.saveReadiness();},
  saveReadiness(){try{if(this.data.selectedDate>P.dateKey())throw Error('未来状态尚未发生，请在实际训练当天填写');getApp().store.feedback({...this.data.readiness,date:this.data.selectedDate,soreness:this.data.readiness.soreness||{}});this.refresh();}catch(e){this.setData({error:e.message});}},
+ freeLog(){wx.navigateTo({url:'/pages/free-log/free-log'});},
  profile(){wx.switchTab({url:'/pages/profile/profile'});},
  atlas(e){getApp().globalData.selectedMuscle=e&&e.detail&&e.detail.id||C.lifts.find(l=>l.id===this.data.lift).muscle;wx.switchTab({url:'/pages/atlas/atlas'});},
- start(){try{const d=getApp().store.load();const fresh=K.prescription(d,this.data.lift,this.data.selectedDate,this.data.readiness,{mode:this.data.freeMode||undefined});if(d.session)throw new Error('已有进行中的训练');if(fresh.exercises.length&&fresh.mode===this.data.plan.mode&&fresh.date===this.data.plan.date)fresh.exercises=this.data.plan.exercises;if(!fresh.canStart)throw Error('只能在实际训练日期重新评估后开始');const save=()=>{d.session=K.session(fresh);if(fresh.mode==='test')d.session.protectionConfirmed=true;getApp().store.save(d);this.setData({showSession:true});this.refresh();};if(fresh.mode==='test')wx.showModal({title:'确认测试保护',content:'已有保护者或安全杆，无疼痛，且热身动作稳定？不满足请取消。',success:r=>{if(r.confirm){try{save();}catch(e){this.setData({error:e.message});}}}});else save();}catch(e){this.setData({error:e.message});}},
+ start(){try{const d=getApp().store.load();const fresh=K.prescription(d,this.data.lift,this.data.selectedDate,this.data.readiness,{mode:this.data.freeMode||undefined});if(d.session)throw new Error('已有进行中的训练');if(fresh.exercises.length&&fresh.mode===this.data.plan.mode&&fresh.date===this.data.plan.date){fresh.exercises=this.data.plan.exercises;fresh.exerciseBackups=this.data.plan.exerciseBackups;}if(!fresh.canStart)throw Error('只能在实际训练日期重新评估后开始');const save=()=>{d.session=K.session(fresh);if(fresh.mode==='test')d.session.protectionConfirmed=true;getApp().store.save(d);this.setData({showSession:true});this.refresh();};if(fresh.mode==='test')wx.showModal({title:'确认测试保护',content:'已有保护者或安全杆，无疼痛，且热身动作稳定？不满足请取消。',success:r=>{if(r.confirm){try{save();}catch(e){this.setData({error:e.message});}}}});else save();}catch(e){this.setData({error:e.message});}},
  toggleExercise(e){const id=e.currentTarget.dataset.id,foldedExercises={...this.data.foldedExercises,[id]:!this.data.foldedExercises[id]};this.setData({foldedExercises,allPlanCollapsed:this.data.plan.exercises.every(e=>foldedExercises[e.id])});},
  toggleAllExercises(){const closed=!this.data.allPlanCollapsed,foldedExercises={...this.data.foldedExercises};for(const e of this.data.plan.exercises)foldedExercises[e.id]=closed;this.setData({foldedExercises,allPlanCollapsed:closed});},
- editPlan(e){if(this.data.viewFrozen)return;const {index,field}=e.currentTarget.dataset;const plan=JSON.parse(JSON.stringify(this.data.plan));const ex=plan.exercises[index];plan.exercises[index]=S.reviseSet({...ex,targetRir:ex.rir},field,e.detail.value);this.setData({plan});},
+ editPlan(e){if(this.data.viewFrozen)return;const {index,field}=e.currentTarget.dataset;const plan=JSON.parse(JSON.stringify(this.data.plan));const ex=plan.exercises[index];plan.exercises[index]=S.reviseSet({...ex,targetRir:ex.rir},field,e.detail.value);this.setData({plan:K.timedPlan(plan)});},
  editSet(e){const {index,field}=e.currentTarget.dataset;const session=JSON.parse(JSON.stringify(this.data.session));session.sets[index]=S.reviseSet(session.sets[index],field,e.detail.value);this.setData({session});try{getApp().store.updateSession(session);}catch(error){this.setData({error:error.message});}},
  setRir(e){const session=JSON.parse(JSON.stringify(this.data.session));const value=Number(e.detail.value);session.sets[e.currentTarget.dataset.index].rir=value===0?null:value-1;try{this.persist(session);}catch(error){this.setData({error:error.message});}},
- persist(session){getApp().store.updateSession(session);this.setData({session,error:''});},
+ persist(session){getApp().store.updateSession(session);this.setData({session,setTargets:session.sets.map(P.setTargetText),error:''});},
  toggleSet(e){try{const session=JSON.parse(JSON.stringify(this.data.session));if(session.date!==P.dateKey())throw new Error('这份训练草稿已跨日，请先保存已完成组或放弃，再重新评估今天的计划。');const row=session.sets[e.currentTarget.dataset.index];if(row.skipped)throw Error('请先恢复该组');if(!row.done){if(row.calibrationRequired)throw Error('请先确认试重，不能将未知重量保存为工作组');const check={...session,completed:false,sets:[{...row,done:true}]};const error=P.validateRecord(check);if(error)throw new Error('先填写本组实际重量与次数。自重动作填 0 kg。');}row.done=!row.done;session.deadline=row.done?Date.now()+row.rest*1000:0;this.persist(session);this.tick();}catch(e){this.setData({error:e.message});}},
  setRpe(e){try{const session={...this.data.session,rpe:Number(e.detail.value)};this.persist(session);}catch(e){this.setData({error:e.message});}},
  tick(){const deadline=this.data.session&&this.data.session.deadline;const remaining=deadline?Math.max(0,Math.ceil((deadline-Date.now())/1000)):0;this.setData({remaining,timerText:Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0')});},
@@ -49,7 +79,70 @@ Page({
  saveManual(){try{const d=getApp().store.load(),m=this.data.manualEntry;d.history.unshift({id:'manual:'+Date.now(),date:m.date,lift:this.data.lift,mode:'manual',completed:false,rpe:7,sets:[{exercise:C.exercises[this.data.manualIndex].id,unit:C.exercises[this.data.manualIndex].unit,weightUnit:C.exercises[this.data.manualIndex].weightUnit,loadConvention:C.exercises[this.data.manualIndex].loadConvention,weight:Number(m.weight),reps:Number(m.reps),done:true,rir:null}]});getApp().store.save(d);this.setData({manualEntry:null});this.refresh();}catch(e){this.setData({error:e.message});}},
  discard(){wx.showModal({title:'放弃本次训练？',content:'本次尚未保存的组记录将被移除，历史训练不受影响。',success:r=>{if(r.confirm){try{const d=getApp().store.load();d.session=null;getApp().store.save(d);this.refresh();}catch(e){this.setData({error:e.message});}}}});},
  showDetail(e){const ex=C.byId(e.currentTarget.dataset.id);if(ex)wx.navigateTo({url:'/'+ex.media.pack+'/detail?id='+ex.id});},closeDetail(){this.setData({detail:null});},noop(){},
- replace(e){if(this.data.viewFrozen)return;const index=Number(e.currentTarget.dataset.index);const ex=this.data.plan.exercises[index];const options=K.replacementOptions(getApp().store.load(),this.data.plan,ex.id);if(!options.length){this.setData({error:'当前动作类型及恢复限制下没有合适替代'});return;}wx.showActionSheet({itemList:options.map(e=>e.name+' · '+e.equipment),success:r=>{try{const replacement=options[r.tapIndex];const plan=JSON.parse(JSON.stringify(this.data.plan));plan.exercises[index]=K.replaceExercise(getApp().store.load(),plan,ex.id,replacement.id);this.setData({plan});}catch(error){this.setData({error:error.message});}}});},
+ addPlanExercise(){
+  try{
+   if(this.data.viewFrozen)return;
+   const plan=this.data.plan;
+   const choices=K.exerciseOptions(getApp().store.load(),plan).filter(e=>!e.disabledReason)
+    .map(e=>({id:e.id,label:e.name+' · '+e.equipment,reason:e.purpose}));
+   if(!choices.length)throw Error('当前器械、恢复或组数限制下没有可增加的动作');
+   this.setData({swapPicker:{addition:true,choices,index:0},error:''});
+  }catch(error){this.setData({error:error.message});}
+ },
+ savePlanAddition(){
+  try{
+   const plan=this.data.plan,{choices,index}=this.data.swapPicker;
+   const ex=K.chooseExercise(getApp().store.load(),plan,choices[index].id);
+   this.setData({plan:K.timedPlan({...plan,exercises:[...plan.exercises,ex]}),swapPicker:null,error:''});
+  }catch(error){this.setData({swapPicker:null,error:error.message});}
+ },
+ replace(e){if(this.data.viewFrozen)return;const index=Number(e.currentTarget.dataset.index);const ex=this.data.plan.exercises[index];const options=K.replacementOptions(getApp().store.load(),this.data.plan,ex.id);if(!options.length){this.setData({error:'当前动作类型及恢复限制下没有合适替代'});return;}wx.showActionSheet({itemList:options.map(e=>e.name+' · '+e.equipment),success:r=>{try{const replacement=options[r.tapIndex];const plan=JSON.parse(JSON.stringify(this.data.plan));plan.exercises[index]=K.replaceExercise(getApp().store.load(),plan,ex.id,replacement.id);this.setData({plan:K.timedPlan(plan)});}catch(error){this.setData({error:error.message});}}});},
+ planBackup(e){
+  try{
+   const id=e.currentTarget.dataset.id,plan=this.data.plan;
+   if(this.data.viewFrozen||!plan.canStart)return;
+   const backup=plan.exerciseBackups?.[id],choices=swapChoices(getApp().store.load(),plan,id,backup);
+   if(!choices.length&&!backup)throw Error('当前器械和恢复条件下没有合适的备用动作');
+   this.setData({swapPicker:{id,name:C.byId(id).name,choices,index:0,planning:true,backup},error:''});
+  }catch(error){this.setData({error:error.message});}
+ },
+ savePlanBackup(e){
+  const {id,choices,index}=this.data.swapPicker,plan=this.data.plan,backups={...plan.exerciseBackups};
+  if(e.currentTarget.dataset.clear)delete backups[id];else backups[id]=choices[index].id;
+  this.planBackups={...this.planBackups,[backupKey(plan)]:backups};
+  this.setData({plan:{...plan,exerciseBackups:backups},swapPicker:null});
+ },
+ liveSwap(e){
+  try{
+   const id=e.currentTarget.dataset.id,data=getApp().store.load(),expected=this.data.session;
+   const {plan,hasInput}=K.activeChoice(data,expected,id),backup=expected.exerciseBackups?.[id];
+   const choices=swapChoices(data,plan,id,backup,expected.sets);
+   if(!choices.length)throw Error('当前器械和恢复条件下没有可替换的辅助动作');
+   if(e.currentTarget.dataset.backup){
+    const next=choices.find(option=>option.id===backup);
+    if(!next)throw Error('该备用动作当前不可用，请选择其他动作');
+    const commit=()=>this.commitLiveSwap(expected,id,next.id,hasInput);
+    if(hasInput||C.byId(id).family!==C.byId(next.id).family){
+     wx.showModal({title:'换为'+next.name+'？',content:next.reason+(hasInput?' 将覆盖待完成组中已填写的内容。':''),success:r=>{if(r.confirm)commit();}});
+    }else commit();
+    return;
+   }
+   this.swapExpected=expected;
+   this.setData({swapPicker:{id,name:C.byId(id).name,choices,index:0,hasInput},error:''});
+  }catch(error){this.setData({error:error.message});}
+ },
+ chooseLiveSwap(e){this.setData({'swapPicker.index':Number(e.detail.value)});},
+ closeLiveSwap(){this.swapExpected=null;this.setData({swapPicker:null});},
+ saveLiveSwap(){
+  const picker=this.data.swapPicker;
+  this.commitLiveSwap(this.swapExpected,picker.id,picker.choices[picker.index].id,picker.hasInput);
+ },
+ commitLiveSwap(expected,id,next,confirmed){
+  try{
+   getApp().store.swapAccessory(expected,id,next,confirmed);
+   this.closeLiveSwap();this.refresh();wx.showToast({title:'待完成组已替换'});
+  }catch(error){this.closeLiveSwap();this.refresh();this.setData({error:error.message});}
+ },
  skipSet(e){try{getApp().store.updateSession(this.data.session);getApp().store.skipSet(this.data.session.id,this.data.session.sets[e.currentTarget.dataset.index].key);this.refresh();}catch(error){this.setData({error:error.message});}},
  directLoad(e){const row=this.data.session.sets.find(r=>r.exercise===e.currentTarget.dataset.id&&!r.done&&!r.skipped);if(row)this.setData({manualLoad:{exercise:row.exercise,weight:row.weight,reps:row.reps,machineId:row.machineId==='default'?'':row.machineId||''},loadExercise:C.byId(row.exercise)});},
  loadField(e){this.setData({['manualLoad.'+e.currentTarget.dataset.field]:e.detail.value});},

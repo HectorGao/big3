@@ -1,0 +1,1 @@
+.choice { min-height: 88rpx; padding: 18rpx; border: 1rpx solid #aaa99e; border-radius: 5rpx; background: #fffefa; }

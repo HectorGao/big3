@@ -17,10 +17,31 @@ const fixture={...Store.empty(),version:3,
    const action=(name,filter='')=>p.locator(`[data-action="${name}"]${filter}`);
    const card=id=>p.locator(`[data-library-exercise="${id}"]`);
    const active=id=>p.locator(`[data-workout-exercise="${id}"]`);
-   await p.goto(url+'/preview/index.html?qa='+qa+'#atlas');
+   await p.goto(url+'/preview/index.html?qa='+qa+'#overview');
+   await action('free-log').click();
+   const freeForm=p.locator('#free-log-form');
+   await freeForm.locator('[name="exercise"]').selectOption('plank');
+   assert.equal(await freeForm.locator('[name="weight"]').count(),0);
+   await freeForm.locator('[name="reps"]').fill('30');await freeForm.locator('[type="submit"]').click();
+   assert.equal(await p.evaluate(()=>data.profile),null);
+   await p.locator('#nav [href="#today"]').click();await action('free-log').click();
+   await freeForm.locator('[name="query"]').fill('倒蹬');
+   assert.ok(await freeForm.locator('[name="exercise"] option').count()<10);
+   await freeForm.locator('[name="exercise"]').selectOption('legpress');
+   await freeForm.locator('[name="weight"]').fill('22.5');await freeForm.locator('[name="reps"]').fill('11');
+   await freeForm.locator('[name="machineId"]').fill('Gym A');await freeForm.locator('[name="query"]').fill('RDL');
+   assert.equal(await freeForm.locator('[name="exercise"]').inputValue(),'legpress');
+   assert.equal(await freeForm.locator('[name="weight"]').inputValue(),'22.5');
+   assert.equal(await freeForm.locator('[name="reps"]').inputValue(),'11');await freeForm.locator('[type="submit"]').click();
+   await p.locator('#nav [href="#history"]').click();await action('filter','[data-id="free"]').click();
+   assert.equal(await p.locator('.log-row').count(),2);assert.match(await p.locator('.log-row').first().textContent(),/腿举/);
+   await p.reload();await p.waitForFunction(()=>data.history.length===2);
+   const freeHistory=await p.evaluate(()=>data.history);
+   assert.equal(freeHistory[0].sets[0].machineId,'Gym A');assert.equal(freeHistory[1].sets[0].unit,'秒');
+   await p.locator('#nav [href="#atlas"]').click();
    await p.evaluate(({key,fixture})=>localStorage.setItem(key,JSON.stringify(fixture)),{key,fixture});
    await p.reload();
-   assert.equal(await p.evaluate(()=>data.version),4);
+   assert.equal(await p.evaluate(()=>data.version),5);
    assert.equal(await p.evaluate(key=>JSON.parse(localStorage.getItem(key)).version,key),3);
    await p.locator('#search').fill('六角杠硬拉');
    await card('trap-bar-deadlift').waitFor();
@@ -93,7 +114,7 @@ const fixture={...Store.empty(),version:3,
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
    assert.deepEqual(errors,[]);
    await p.close();
-   console.log(`PASS ${width}px: v3 import, aliases, thumbnails, retained picker filters, backup after reload, completed rows, equipment details, per-side backfill`);
+   console.log(`PASS ${width}px: guest free logging, v3 import, aliases, thumbnails, retained picker filters, backup after reload, completed rows, equipment details, per-side backfill`);
   }
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

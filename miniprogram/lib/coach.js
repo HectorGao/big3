@@ -29,16 +29,36 @@
       return {id:m.id,name:m.name,level,label,sets,hard,days,reason:(last?`最近 ${last.date}，7 天内 ${sets} 个相关负荷组（含试重）、${hard} 个近力竭组。`:'近 7 天无相关记录。')+(f?`疲劳 ${f.fatigue}/5，酸痛 ${soreness}/3。`:'缺少当天反馈，不能确认恢复。')};
     });
   }
+  function manualPB(data){
+    const profile=data.profile;
+    if(!profile)return {};
+    if(profile.manualPB)return {...profile.manualPB};
+    const manual={};let records;
+    for(const lift of C.lifts){
+      let value=profile.pb[lift.id];
+      const seen=new Set();
+      while(value?.source==='training-single'){
+        if(seen.has(value.recordId)){value=null;break;}
+        seen.add(value.recordId);
+        if(!records)records=new Map(data.history.map(record=>[record.id,record]));
+        const updates=records.get(value.recordId)?.pbUpdates;
+        value=Array.isArray(updates)?updates.find(u=>u?.lift===lift.id&&u.kind==='single')?.previous:null;
+      }
+      if(value&&P.validDate(value.date)&&value.date<=P.dateKey()&&S.estimatePB(value.weight,value.reps))manual[lift.id]=value;
+    }
+    return manual;
+  }
   function achievements(data,date=P.dateKey()){
+    const entered=manualPB(data),records=actual(data,date).filter(r=>r.mode!=='free');
     return C.lifts.map(l=>{
       const points=[];const singles=[];
-      const pb=data.profile?.pb[l.id];
-      if(pb&&pb.date<=date){const e=S.estimatePB(pb.weight,pb.reps);if(pb.reps===1)singles.push({date:pb.date,weight:pb.weight,source:'档案声明的单次 PB'});else points.push({...e,date:pb.date,weight:pb.weight,reps:pb.reps,source:'档案多次组',confidence:'未记录余力',reliable:false});}
-      for(const r of actual(data,date))for(const s of work(r).filter(s=>s.exercise===l.id&&s.weight>0&&s.reps<=10)){
-        if(Number(s.reps)===1){if(s.pbAttempt===true&&s.quality===true)singles.push({date:r.date,weight:Number(s.weight),source:'确认合格的单次测试'});continue;}
+      const pb=entered[l.id];
+      if(pb&&pb.date<=date){const e=S.estimatePB(pb.weight,pb.reps);if(Number(pb.reps)===1)singles.push({date:pb.date,weight:pb.weight,source:'档案声明的单次 PB'});else points.push({...e,date:pb.date,weight:pb.weight,reps:pb.reps,source:'档案多次组',confidence:'未记录余力',reliable:false});}
+      for(const r of records)for(const s of work(r).filter(s=>s.exercise===l.id&&s.weight>=1&&s.reps<=10&&P.compatibleLoad(s,C.byId(l.id)))){
+        if(Number(s.reps)===1){if(s.quality===true&&s.success===true)singles.push({date:r.date,weight:Number(s.weight),recordId:r.id,source:s.pbAttempt?'确认合格的单次测试':'训练中实际完成的合格单次'});continue;}
         const e=S.estimatePB(s.weight,s.reps);if(!e)continue;
-        const reliable=s.rir!=null&&Number(s.rir)<=2&&s.quality!==false;
-        points.push({...e,date:r.date,weight:Number(s.weight),reps:Number(s.reps),rir:s.rir,source:'实际完成组',confidence:reliable?'近极限组估算':'余力不明或较多，仅作参考',reliable});
+        const reliable=s.rir!=null&&Number(s.rir)<=2&&s.quality===true&&s.success===true;
+        points.push({...e,date:r.date,weight:Number(s.weight),reps:Number(s.reps),rir:s.rir,source:'实际完成组',confidence:reliable?'近极限组估算':'本组余力较多或完成信息不足，仅作参考',reliable});
       }
       points.sort((a,b)=>a.date.localeCompare(b.date));
       const daily=[];for(const p of points){const prev=daily.find(x=>x.date===p.date);if(!prev)daily.push(p);else if((p.reliable&&!prev.reliable)||(p.reliable===prev.reliable&&p.low>prev.low))Object.assign(prev,p);}
@@ -50,10 +70,16 @@
   }
   function effectiveProfile(data,date){
     const p=JSON.parse(JSON.stringify(data.profile));
+    for(const [lift,pb] of Object.entries(p.pb)){
+      if(pb.date>date){
+        const manual=manualPB(data)[lift];
+        if(manual&&manual.date<=date)p.pb[lift]=manual;else delete p.pb[lift];
+      }
+    }
     for(const a of achievements(data,date)){
       // A historical estimate must not replace a newer, explicitly supplied PB.
-      if(a.baseline&&(!p.pb[a.id]||p.pb[a.id].date>date||a.baseline.date>p.pb[a.id].date))p.pb[a.id]={weight:a.baseline.weight,reps:a.baseline.reps,date:a.baseline.date};
-      if(a.measured&&a.measured.source!=='档案声明的单次 PB'&&(!p.pb[a.id]||a.measured.date>=p.pb[a.id].date))p.pb[a.id]={weight:a.measured.weight,reps:1,date:a.measured.date};
+      if(a.baseline&&(!p.pb[a.id]||a.baseline.date>p.pb[a.id].date))p.pb[a.id]={weight:a.baseline.weight,reps:a.baseline.reps,date:a.baseline.date};
+      if(a.measured?.recordId&&(!p.pb[a.id]||a.measured.date>=p.pb[a.id].date&&a.measured.weight>=S.estimatePB(p.pb[a.id].weight,p.pb[a.id].reps).low))p.pb[a.id]={weight:a.measured.weight,reps:1,date:a.measured.date};
     }
     return p;
   }
@@ -118,13 +144,155 @@
       (familiar.get(b.id)||'').localeCompare(familiar.get(a.id)||'')||
       position(a)-position(b));
   }
+  const timeBudgets=[0,30,45,60,90,120];
+  const maxTestAttempts=3;
+  const testRest=300;
+  const extraAccessories={
+    squat:['leg-extension','calf'],
+    bench:['pulldown','lateral','cable-fly'],
+    deadlift:['leg-extension','calf']
+  };
+  function warmupGuidance(mode){
+    if(mode==='test')return [
+      '先检查器械与保护条件，轻活动 5–8 分钟，再逐级热身。',
+      '最后一个热身组后预留约 3–5 分钟。正式尝试之间按计划预留约 5 分钟，再根据当时状态决定是否继续。',
+      '计划只列首试。整场最多三次正式尝试，动作失控、疼痛或余力不足时结束测试。'
+    ];
+    return ['轻活动 5–8 分钟，再逐组接近工作重量。','待试重动作先用可控轻负荷确认动作。','热身时疼痛、动作失控或余力不足，停止或减量。'];
+  }
+  function minuteRange(low,high){
+    const min=Math.ceil(low/60),max=Math.ceil(high/60);
+    return {min,max,label:min===max?String(min):min+'–'+max};
+  }
+  function estimateDuration(plan){
+    const exercises=plan.exercises;
+    if(!exercises.length)return null;
+    const parts={
+      '准备与换器械':[0,0], '热身':[5*60,8*60], '试重':[0,0],
+      '执行工作组':[0,0], '组间休息':[0,0], '后续试举余量':[0,0]
+    };
+    const addTime=(name,min,max=min)=>{parts[name][0]+=min;parts[name][1]+=max;};
+    const testing=plan.mode==='test';
+    const primary=exercises.find(e=>e.main);
+    if(testing)addTime('准备与换器械',120,240);
+    if(primary&&(primary.weight>0||testing)){
+      const ramps=plan.warmupSets?.length??3;
+      if(testing)addTime('热身',Math.max(0,ramps-1)*110+210,Math.max(0,ramps-1)*180+330);
+      else addTime('热身',ramps*65,ramps*125);
+    }
+    for(const [index,e] of exercises.entries()){
+      const sets=Number(e.sets),reps=Number(e.reps);
+      if(!Number.isInteger(sets)||sets<1||sets>8||!Number.isInteger(reps)||reps<1||reps>300)return null;
+      const sides=e.measurement?.perSide?2:1,seconds=e.unit==='秒';
+      const rest=Number(e.rest)||120;
+      addTime('组间休息',(sets-(index===exercises.length-1?1:0))*rest);
+      addTime('执行工作组',sets*(8+reps*sides*(seconds?1:2)),sets*(15+reps*sides*(seconds?1:4)));
+      if(index){
+        const sameStation=exercises[index-1].equipment===e.equipment;
+        addTime('准备与换器械',sameStation?20:45,sameStation?60:120);
+        if(e.main)addTime('准备与换器械',60,120);
+      }
+      if(e.calibrationRequired)addTime('试重',60,180);
+      if(testing&&e.main&&!plan.stopTest)addTime('后续试举余量',0,Math.max(0,maxTestAttempts-sets)*(rest+35));
+    }
+    const ranges=Object.entries(parts).filter(([,times])=>times[1]>0);
+    let low=0,high=0;
+    const details=ranges.map(([name,[min,max]])=>{
+      low+=min;high+=max;
+      return {name,...minuteRange(min,max)};
+    });
+    return {...minuteRange(low,high),parts:details};
+  }
+  function timedPlan(plan,minutes=plan.availableMinutes||0,fit=false){
+    const exercises=plan.exercises.slice();
+    let duration=estimateDuration(plan),timeTrimmed=!!plan.timeTrimmed;
+    while(fit&&minutes&&duration&&duration.max>minutes){
+      let index=exercises.findLastIndex(e=>!e.main&&e.sets>1);
+      if(index>=0){
+        const e=exercises[index],sets=e.sets-1;
+        exercises[index]={...e,sets,prescribedSets:e.prescribedSets?.slice(0,sets),doseReason:'按当天可用时间保留 '+sets+' 组 × '+e.reps+' '+e.unit+'，组间休息 '+e.rest+' 秒。'};
+      }else{
+        index=exercises.findLastIndex(e=>!e.main);
+        if(index<0||exercises.length===1)break;
+        exercises.splice(index,1);
+      }
+      timeTrimmed=true;
+      duration=estimateDuration({...plan,exercises});
+    }
+    const notes=[];
+    if(timeTrimmed)notes.push('已按可用时间精简辅助训练，保留主项与原定休息。');
+    const extras=exercises.filter(e=>e.timeSupplement);
+    if(extras.length)notes.push('结合近七天训练量补充 '+extras.map(e=>e.name).join('、')+'。');
+    if(plan.mode==='test')notes.push('预计用时涵盖首次尝试及继续测试所需的余量。是否继续由实际表现和恢复决定。');
+    if(minutes&&duration&&duration.max>minutes){
+      const subject=exercises.every(e=>e.main)?'仅热身和主项':'当前动作安排';
+      notes.push(subject+'预计 '+duration.label+' 分钟，'+(duration.min>minutes?'超过':'可能超过')+'可用的 '+minutes+' 分钟。');
+    }else if(minutes>=90&&duration){
+      if(!extras.length&&['volume','intensity'].includes(plan.mode)&&!plan.hasReadiness&&!plan.previewOnly)
+        notes.push('记录当天疲劳和酸痛后，再判断是否适合补充动作。');
+      notes.push(minutes+' 分钟是可用时间上限。按计划完成后可结束训练。');
+    }
+    const timeNote=notes.join(' ');
+    return {...plan,exercises,availableMinutes:minutes,timeTrimmed,timeNote,duration,estimatedMinutes:duration?Math.round((duration.min+duration.max)/2):null};
+  }
+  function addTimeAccessories(data,plan,context,profile,projected){
+    if(plan.availableMinutes<90||plan.previewOnly||!plan.hasReadiness||plan.timeTrimmed||
+       !['volume','intensity'].includes(plan.mode)||profile.experience!=='trained'||
+       Number(profile.age)>=65||Number(plan.readiness.fatigue)>2)return plan;
+    const exposure=new Map();
+    const count=(exercise,sets)=>{
+      for(const muscle of exercise.muscles){
+        const dose=sets*(exercise.primaryMuscles.includes(muscle)?1:0.5);
+        exposure.set(muscle,(exposure.get(muscle)||0)+dose);
+      }
+    };
+    for(const record of context.history){
+      if(P.daysBetween(plan.date,record.date)>=7)break;
+      for(const row of work(record))count(C.byId(row.exercise),1);
+    }
+    for(const day of projected.filter(p=>p.date<plan.date&&P.daysBetween(plan.date,p.date)<7))
+      for(const e of day.exercises)count(e,Number(e.sets));
+    const exercises=plan.exercises.slice();
+    for(const e of exercises)count(e,Number(e.sets));
+    const selected=new Set(exercises.map(e=>e.id)),families=new Set(exercises.map(e=>e.family));
+    // Conservative defaults for optional work. These are not minimum targets or physiological limits.
+    const limit=profile.goal==='muscle'?10:8;
+    const maxExtras=plan.mode==='volume'&&profile.goal==='muscle'&&plan.availableMinutes>=120?2:1;
+    let added=0;
+    for(const id of extraAccessories[plan.lift]){
+      if(added>=maxExtras)break;
+      const candidate=rankedMatches(C.byId(id),C.exercises,context).find(e=>
+        !families.has(e.family)&&!e.fatigueTags.includes('腰背承重')&&!accessoryIssue(e,plan,context,2,selected)&&
+        e.primaryMuscles.every(m=>(exposure.get(m)||0)+2<=limit)&&
+        context.recoveryRows.every(m=>!e.muscles.includes(m.id)||((m.days===null||m.days>=2)&&m.level==='ready')));
+      if(!candidate)continue;
+      const e=P.prescribe(candidate.id,profile,context.history,plan.mode,{
+        sets:2,reps:candidate.isolation?12:10,rir:3,date:plan.date,calibrations:data.calibrations||[],
+        machineId:profile.machineIds?.[candidate.id]||'default'
+      });
+      applyReadiness(e,plan.readiness.fatigue,plan.mode);
+      e.rest=120;
+      e.timeSupplement=true;
+      e.selectionReason='可用时间充足且相关肌群近期组数较少，补充'+candidate.movementPattern+'。'+candidate.purpose+'。';
+      e.doseReason=e.sets+' 组，每组 '+e.reps+' '+e.unit+'，预计还能做 '+e.rir+' 次。组间休息 '+e.rest+' 秒。';
+      e.prescribedSets=Array.from({length:e.sets},(_,i)=>({index:i+1,weight:e.weight,reps:e.reps,rir:e.rir,rest:e.rest}));
+      if(estimateDuration({...plan,exercises:[...exercises,e]}).max>plan.availableMinutes)continue;
+      exercises.push(e);
+      count(e,e.sets);
+      selected.add(e.id);
+      families.add(e.family);
+      added++;
+    }
+    return added?timedPlan({...plan,exercises}):plan;
+  }
   function prescription(data,lift,date=P.dateKey(),input,options={}){
     if(!C.lifts.some(l=>l.id===lift)||!P.validDate(date))throw Error('训练项目或日期无效');
     const requestedMode=options.mode||null;
     if(requestedMode&&!['volume','intensity','technique','recovery','deload','test','assessment'].includes(requestedMode))throw Error('训练日类型无效');
     const flags={viewDate:date,requestedMode,isToday:date===P.dateKey(),isSelectedDate:true,canStart:date===P.dateKey(),previewOnly:date!==P.dateKey()};
     if(P.validateProfile(data.profile))return {...P.makePlan({profile:data.profile,lift,date}),...flags,effectiveMode:'setup',adjustments:[],canStart:false,skipAllowed:false};
-    const history=actual(data,date),f=input||feedback(data,date)||{fatigue:2,pain:false};
+    const recorded=feedback(data,date);
+    const history=actual(data,date),f=input||recorded||{fatigue:2,pain:false};
     const context=selectionContext(data,date,f,history,options.projected||[]),profile=effectiveProfile(data,date);
     const related=context.recoveryRows.filter(m=>C.lifts.find(l=>l.id===lift).muscles.includes(m.id));
     const limited=related.some(m=>m.days!==null&&m.days<2||m.days!==null&&m.days<3&&m.hard>=3||Number(f.soreness?.[m.id])>=2);
@@ -161,7 +329,7 @@
     }
     if(primary!==lift&&['test','assessment'].includes(mode)){mode='volume';adjustments.push('当前不是三大项原动作，改为相关肌群容量训练，不进行极限测试。');}
     const muscle=profile.goal==='muscle',beginner=profile.experience==='beginner';
-    const doses={volume:[beginner?2:3,lift==='deadlift'?5:muscle?8:6,3,180],intensity:[lift==='deadlift'?2:3,3,2,240],technique:[2,5,4,120],recovery:[2,5,5,120],deload:[2,lift==='deadlift'?5:6,4,180],assessment:[1,5,2,240],test:[1,1,1,300]};
+    const doses={volume:[beginner?2:3,lift==='deadlift'?5:muscle?8:6,3,180],intensity:[lift==='deadlift'?2:3,3,2,240],technique:[2,5,4,120],recovery:[2,5,5,120],deload:[2,lift==='deadlift'?5:6,4,180],assessment:[1,5,2,240],test:[1,1,1,testRest]};
     const normal=history.find(r=>r.lift===lift&&r.completed&&['volume','intensity'].includes(r.mode));
     if(mode==='deload')doses.deload[0]=Math.max(1,Math.ceil((normal?work(normal).filter(s=>s.exercise===lift).length:3)/2));
     if(primary!==lift&&mode==='intensity')doses.intensity=[2,6,3,180];
@@ -213,17 +381,18 @@
       return result;
     });
     const main=exercises[0],warmupSets=main.weight>0?[{weight:S.roundLoad(main.weight*.4,Number(profile.increment)),reps:5},{weight:S.roundLoad(main.weight*.65,Number(profile.increment)),reps:3},{weight:S.roundLoad(main.weight*.8,Number(profile.increment)),reps:1}].filter(s=>s.weight>0&&s.weight<main.weight):[];
-    return {...flags,lift,date,primaryExerciseId:primary,specialist:primary===lift,mode,label:labels[mode],researchContext:{schema:1,date,plannerVersion:Release?.version||null,build:Release?.build||null,profile:{age:profile.age,weight:profile.weight,experience:profile.experience,goal:profile.goal}},readiness:JSON.parse(JSON.stringify(f)),effectiveMode:mode,adjustments,skipAllowed:['recovery','deload'].includes(mode),exercises,fatigue:S.fatigueInfo(f.fatigue),recovery:related,testStatus:status,planId:['test','assessment'].includes(mode)&&status.request?status.request.id:date+':'+lift,
+    const plan=timedPlan({...flags,lift,date,primaryExerciseId:primary,specialist:primary===lift,mode,label:labels[mode],researchContext:{schema:1,date,plannerVersion:Release?.version||null,build:Release?.build||null,profile:{age:profile.age,weight:profile.weight,experience:profile.experience,goal:profile.goal}},readiness:JSON.parse(JSON.stringify(f)),hasReadiness:!!recorded,effectiveMode:mode,adjustments,skipAllowed:['recovery','deload'].includes(mode),exercises,fatigue:S.fatigueInfo(f.fatigue),recovery:related,testStatus:status,planId:['test','assessment'].includes(mode)&&status.request?status.request.id:date+':'+lift,
       reason:'先依据当天恢复限制，再按训练日目标选择动作；辅助重量只来自同动作记录或已确认试重。 '+(status.request?status.reason:'未来建议不计实际负荷。'),
-      warmup:['轻活动 5–8 分钟，再逐组接近工作重量。','待试重动作先用可控轻负荷确认动作，不以试重冲击极限。','热身时疼痛、动作失控或余力不足，停止或减量。'],warmupSets,rpe:mode==='test'?'逐次确认':String(10-main.rir),estimatedMinutes:exercises.length>2?50:25,trainingMax:main.capacity,scienceNote:'组次、间隔与试重阈值是可校准的产品规则，不保证个人最优效果。'};
+      warmup:warmupGuidance(mode),warmupSets,rpe:mode==='test'?'逐次确认':String(10-main.rir),trainingMax:main.capacity,scienceNote:'组次、间隔与试重阈值是可校准的产品规则，不保证个人最优效果。'},data.settings?.timeByDate?.[date]||0,true);
+    return addTimeAccessories(data,plan,context,profile,projected);
   }
   function rolling(data,start=P.dateKey()){
     if(P.validateProfile(data.profile))return [];
     const result=[],history=actual(data,start),virtual=[];
-    const consumed=new Set(data.history.map(r=>r.planId).filter(Boolean));
+    const consumed=new Set(history.filter(r=>r.mode!=='free').map(r=>r.planId).filter(Boolean));
     for(let i=0;i<14;i++){
       const date=add(start,i),events=(data.events||[]).filter(e=>e.date===date&&!consumed.has(e.id));
-      const completed=history.filter(r=>r.date===date);
+      const completed=history.filter(r=>r.date===date&&r.mode!=='free');
       if(completed.length){result.push({date,mode:'completed',label:'已记录',records:completed,exercises:[],reason:'只统计实际完成组'});continue;}
       if(events.some(e=>e.kind==='skip'||e.kind==='defer')){result.push({date,mode:'rest',label:events.some(e=>e.kind==='defer')?'已延期':'已跳过',exercises:[],reason:'不计实际训练量；后续按实际记录重算'});continue;}
       const forced=(data.events||[]).find(e=>e.kind==='defer'&&e.to===date&&!consumed.has(e.id));
@@ -231,7 +400,7 @@
       const candidates=C.lifts.map((l,index)=>{
         const recent=[...virtual,...history].filter(r=>r.lift===l.id).sort((a,b)=>b.date.localeCompare(a.date));
         const last=recent[0],gap=last?P.daysBetween(date,last.date):99;
-        const lower=l.id!=='bench'?[...virtual,...history].find(r=>(r.lift!=='bench'||r.exercises?.some(e=>e.group==='squat'||e.group==='hinge'))&&P.daysBetween(date,r.date)<2):null;
+        const lower=l.id!=='bench'?[...virtual,...history].find(r=>(['squat','deadlift'].includes(r.lift)||r.exercises?.some(e=>e.group==='squat'||e.group==='hinge'))&&P.daysBetween(date,r.date)<2):null;
         const upper=l.id==='bench'?virtual.find(r=>P.daysBetween(date,r.date)<2&&r.exercises?.some(e=>e.primaryMuscles.includes('chest'))):null;
         const count=[...virtual,...history].filter(r=>r.lift===l.id&&P.daysBetween(date,r.date)<14).length;
         return {...l,index,gap,count,blocked:gap<2||!!lower||!!upper};
@@ -256,7 +425,7 @@
   const rows=s.sets.filter(r=>r.exercise===id),r=rows[0],e=C.byId(id);
   return {...e,main:id===(s.primaryExerciseId||s.lift),sets:rows.length,reps:r.targetReps||r.reps,weight:r.targetWeight??null,rir:r.targetRir,rest:r.rest,calibrationRequired:r.targetWeight==null,loadSource:r.loadSource,selectionReason:r.selectionReason,doseReason:r.doseReason,prescribedSets:rows.map(x=>({weight:x.targetWeight,reps:x.targetReps,rir:x.targetRir}))};
  });
- return {lift:s.lift,date:s.date,mode:s.mode,label:labels[s.mode],exercises,canStart:false,skipAllowed:false,requestedMode:s.requestedMode,adjustments:s.adjustments||[],fatigue:S.fatigueInfo(s.readiness?.fatigue||2),estimatedMinutes:45,rpe:s.rpe,reason:'进行中训练的原定目标。实际填写的重量、次数和完成状态保留在当前训练中。'};
+ return timedPlan({warmup:warmupGuidance(s.mode),warmupSets:s.warmupSets,availableMinutes:s.availableMinutes,timeTrimmed:s.timeTrimmed,hasReadiness:!!s.readiness,stopTest:s.stopTest,lift:s.lift,date:s.date,mode:s.mode,label:labels[s.mode],exercises,canStart:false,skipAllowed:false,requestedMode:s.requestedMode,adjustments:s.adjustments||[],fatigue:S.fatigueInfo(s.readiness?.fatigue||2),rpe:s.rpe,reason:'进行中训练的原定目标。实际填写的重量、次数和完成状态保留在当前训练中。'});
 }
   function overview(data,date=P.dateKey()){
     const history=actual(data,date),schedule=rolling(data,date);
@@ -368,15 +537,15 @@
     const s=P.createSession(plan);
     const exerciseBackups=Object.fromEntries(Object.entries(plan.exerciseBackups||{}).filter(([id,next])=>
       plan.exercises.some(e=>e.id===id&&!e.main)&&C.byId(next)&&!plan.exercises.some(e=>e.id===next)));
-    return {...s,primaryExerciseId:plan.primaryExerciseId||plan.lift,specialist:plan.specialist!==false,planId:plan.planId,requestedMode:plan.requestedMode,effectiveMode:plan.effectiveMode||plan.mode,adjustments:plan.adjustments||[],readiness:plan.readiness||{fatigue:plan.fatigue.value,pain:false},exerciseBackups,sets:s.sets.map(row=>({...row,quality:true,success:true,pbAttempt:plan.mode==='test'}))};
+    return {...s,warmupSets:plan.warmupSets,availableMinutes:plan.availableMinutes,timeTrimmed:plan.timeTrimmed,primaryExerciseId:plan.primaryExerciseId||plan.lift,specialist:plan.specialist!==false,planId:plan.planId,requestedMode:plan.requestedMode,effectiveMode:plan.effectiveMode||plan.mode,adjustments:plan.adjustments||[],readiness:plan.readiness||{fatigue:plan.fatigue.value,pain:false},exerciseBackups,sets:s.sets.map(row=>({...row,quality:true,success:true,pbAttempt:plan.mode==='test'}))};
   }
   function nextAttempt(s,profile){
     if(s.mode!=='test'||!s.protectionConfirmed)throw Error('请先确认保护条件');
     const rows=s.sets.filter(r=>r.exercise===s.lift),last=rows.at(-1);
-    if(rows.length>=3||!last.done||last.success===false||last.quality===false||last.rir==null||last.rir<1||s.stopTest)throw Error('测试已结束或条件不足，不再加重');
+    if(rows.length>=maxTestAttempts||!last.done||last.success===false||last.quality===false||last.rir==null||last.rir<1||s.stopTest)throw Error('测试已结束或条件不足，不再加重');
     const step=Number(profile.increment);if(step/last.weight>.05)throw Error('器械档位过大，停止加重');
     return {...s,sets:[...s.sets,{...last,key:s.lift+'-'+rows.length,index:rows.length+1,weight:Number(last.weight)+step,targetWeight:Number(last.weight)+step,done:false,rir:null}]};
   }
-  const api={labels,add,feedback,recovery,achievements,testStatus,prescription,rolling,overview,session,nextAttempt,replaceExercise,replacementOptions,frozenPlan,chooseExercise,exerciseOptions,applyReadiness,pendingWork,activeChoice,swapPending};
+  const api={timeBudgets,timedPlan,manualPB,labels,add,feedback,recovery,achievements,testStatus,prescription,rolling,overview,session,nextAttempt,replaceExercise,replacementOptions,frozenPlan,chooseExercise,exerciseOptions,applyReadiness,pendingWork,activeChoice,swapPending};
   if(typeof module!=='undefined')module.exports=api;else globalThis.MuscleCoach=api;
 })();
