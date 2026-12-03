@@ -66,6 +66,9 @@ function exerciseRows(exercises){
  ${e.sets?`<div class="plan-fields">${[['weight',e.weightUnit,'0.5'],['sets','组数','1'],['reps',e.unit,'1']].map(([key,label,step])=>`<label><span>${label}</span><input type="number" min="${key==='weight'?0:1}" max="${key==='sets'?8:key==='weight'?600:300}" step="${step}" value="${esc(e[key])}" placeholder="${key==='weight'&&e.calibrationRequired?'待试重':''}" ${viewFrozen?'disabled':''} data-plan="${e.id}" data-field="${key}" aria-label="${e.name}计划${key==='weight'?'重量':key==='sets'?'组数':'次数'}"></label>`).join('')}</div><small class="load-source">${esc(e.loadSource||e.source)}</small><details class="prescription-reasons"><summary>安排依据${e.calibrationRequired?' · 开始训练后校准重量':''}</summary><p><b>为什么选它：</b>${esc(e.selectionReason||e.purpose)}</p><p><b>组次依据：</b>${esc(e.doseReason||'保持可控动作及目标余力。')}</p></details><small class="load-advice">${esc(e.advice||'')}</small>`:''}
  ${!viewFrozen&&!e.main&&e.sets&&!['test','assessment'].includes(currentPlan.mode)?button(`${icon('repeat-2')}替换动作`,'replace','link',`data-id="${e.id}"`):''}</div>${!e.sets?`<span class="tag">${e.equipment}</span>`:''}${button(icon('accessibility'),'detail','icon-button',`data-id="${e.id}" title="查看${e.name}示意" aria-label="查看${e.name}示意"`)}</div>`).join('');
 }
+function durationComposition(duration){
+ return (duration?.parts||[]).map(part=>part.name+' '+part.label+' 分钟').join(' · ');
+}
 function today(){
  if(data.session&&viewingSession)return sessionPage();
  currentPlan=plan();const l=C.lifts.find(l=>l.id===lift),p=currentPlan;
@@ -74,7 +77,9 @@ function today(){
  ${p.mode==='setup'?`<div class="empty"><h2>建立训练档案</h2><p>填写年龄、体重和训练经验即可生成计划。三大项成绩可稍后补充。</p>${button('填写档案','profile','primary')}</div>`:`
    <h2>${l.name} · ${p.label}</h2>
    ${p.exercises.length?`<div class="metrics"><div><div class="metric-value"><span data-duration>${p.duration?.label||'待补全'}</span><small data-duration-unit ${p.duration?'':'hidden'}>分钟</small></div><div class="metric-label">预计用时</div></div><div><div class="metric-value">${p.exercises.length}<small>项</small></div><div class="metric-label">训练动作</div></div><div><div class="metric-value">${p.rpe??'—'}</div><div class="metric-label">目标 RPE</div></div></div>`:''}
-   ${p.exercises.length?`<p class="text-muted">按热身、工作组、规定休息、换器械及待试重动作估算。</p><p class="notice" data-time-note ${p.timeNote?'':'hidden'}>${esc(p.timeNote)}</p>`:''}
+   ${p.exercises.length?`<details data-duration-details class="set-rationale" ${p.duration?'':'hidden'}><summary>用时构成</summary><p data-duration-parts>${esc(durationComposition(p.duration))}</p><p class="text-muted">器械等待、更久的休息及现场调整会延长实际用时。</p></details>
+    <p class="notice" data-time-note ${p.timeNote?'':'hidden'}>${esc(p.timeNote)}</p>
+    ${p.availableMinutes>=90&&['volume','intensity'].includes(p.mode)&&!p.hasReadiness&&!p.previewOnly&&!viewFrozen?button('记录训练前状态','feedback','outline') :''}`:''}
    ${p.blockedReason?`<div class="notice">${esc(p.blockedReason)}</div>`:''}
    ${p.reason&&p.reason!==p.blockedReason?`<p class="text-muted">${esc(p.reason)}</p>`:''}
    ${data.profile?`<div class="readiness"><div class="row"><label for="fatigue">训练前疲劳程度</label><span class="tag">${readiness.fatigue} / 5</span></div><input id="fatigue" type="range" min="1" max="5" value="${readiness.fatigue}" aria-label="疲劳程度">${fatigueMarkup()}<label class="switch-label">今天有疼痛或明显不适<input id="pain" type="checkbox" ${readiness.pain?'checked':''}></label></div>`:''}
@@ -83,7 +88,7 @@ function today(){
  `}
  </div>
  ${p.exercises.length?`<div class="section-head"><h2>${p.previewOnly?'动作预览':'训练动作'}</h2></div>
-   <div class="warmup">${icon('flame')}<span>先热身 5–8 分钟，再逐组接近主项工作重量。热身组不计入工作组，辅助动作保留 2–4 次余力。</span></div>
+   <div class="warmup">${icon('flame')}<span>${(p.warmup||[]).map(esc).join('<br>')}</span></div>
    ${exerciseRows(p.exercises)}<details class="set-rationale"><summary>工作组的重量与次数依据</summary><p>${S.straightSets}</p></details>`:
    p.mode==='rest'?'':`<div class="section-head"><h2>相关动作</h2></div>${exerciseRows([C.byId(lift),...{squat:['goblet','split'],bench:['dbbench','pushup'],deadlift:['rdl','row']}[lift].map(C.byId)])}`}</section>
  <section class="map-panel"><div class="section-head"><h2>目标肌群</h2>${sideButtons()}</div>${mapMarkup()}<div class="muscle-legend"><span class="swatch"></span> 本次训练涉及肌群</div>${muscleButtons(l.muscles)}${button(`探索完整肌肉图谱 ${icon('arrow-up-right')}`,'atlas','link wide')}${scheduleMarkup()}</section></div>`;
@@ -211,6 +216,8 @@ function updateTrainingInput(t){ if(t.dataset.set!==undefined){const index=Numbe
   currentPlan=K.timedPlan(currentPlan);
   app.querySelector('[data-duration]').textContent=currentPlan.duration?.label||'待补全';
   app.querySelector('[data-duration-unit]').hidden=!currentPlan.duration;
+  app.querySelector('[data-duration-details]').hidden=!currentPlan.duration;
+  app.querySelector('[data-duration-parts]').textContent=durationComposition(currentPlan.duration);
   const note=app.querySelector('[data-time-note]');note.textContent=currentPlan.timeNote;note.hidden=!currentPlan.timeNote;
  }
 }

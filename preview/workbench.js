@@ -202,7 +202,7 @@ function workbenchExtras(){
  if(page==='today'&&!(data.session&&viewingSession)){
    if(data.session&&!app.querySelector('.workout-toolbar'))app.insertAdjacentHTML('afterbegin',sessionToolbar());
    const section=app.querySelector('.section-head h2');const start=app.querySelector('[data-action="start"]');
-   if(!viewFrozen&&currentPlan?.exercises.length&&start&&!app.querySelector('[data-action="add-exercise"]'))section?.parentElement.insertAdjacentHTML('beforeend',button(icon('plus')+'增加动作','add-exercise','outline add-exercise'));
+   if(!viewFrozen&&currentPlan?.exercises.length&&start&&!['test','assessment'].includes(currentPlan.mode)&&!app.querySelector('[data-action="add-exercise"]'))section?.parentElement.insertAdjacentHTML('beforeend',button(icon('plus')+'增加动作','add-exercise','outline add-exercise'));
    if(start&&!viewFrozen&&!['test','assessment'].includes(currentPlan.mode)){
     app.querySelectorAll('.exercise-row').forEach(row=>{
      const id=row.querySelector('[data-action="replace"]')?.dataset.id;

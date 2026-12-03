@@ -8,13 +8,20 @@
   <view wx:if="{{session && !showSession}}" class="notice row"><text>有一份训练正在进行，可自由查看其他计划。</text><button class="primary" bindtap="resume">继续当前训练</button></view>
   <view wx:if="{{plan && !(session && showSession)}}">
     <view class="overview"><view class="overview-copy"><view class="tag">{{plan.label}}</view><view class="work-title">{{lift==='squat'?'下肢力量':lift==='bench'?'上肢推力':'后侧链力量'}}</view><view wx:if="{{plan.exercises.length}}" class="metric">{{plan.duration?plan.duration.label:'待补全'}}<text wx:if="{{plan.duration}}" class="unit"> 分钟</text></view><view class="muted" wx:if="{{plan.rpe}}">目标 RPE {{plan.rpe}}</view><button class="small link space" bindtap="atlas">查看目标肌群</button></view><view class="overview-map"><muscle-map height="420" side="{{side}}" selected="{{selected}}" bindpick="atlas" /></view></view>
-    <view wx:if="{{plan.exercises.length}}" class="muted">按热身、工作组、规定休息、换器械及待试重动作估算。</view><view wx:if="{{plan.timeNote}}" class="notice">{{plan.timeNote}}</view>
+    <view wx:if="{{plan.duration}}" class="time-parts">
+      <text wx:for="{{plan.duration.parts}}" wx:key="name" class="muted">{{item.name}} {{item.label}} 分钟</text>
+    </view>
+    <view wx:if="{{plan.timeNote}}" class="notice">{{plan.timeNote}}</view>
+    <button wx:if="{{plan.availableMinutes>=90 && (plan.mode==='volume' || plan.mode==='intensity') && !plan.hasReadiness && !plan.previewOnly && !viewFrozen}}" class="small" bindtap="saveReadiness">确认训练前状态</button>
     <view wx:if="{{plan.requestedMode}}" class="notice">选择：{{modeLabels[modeIndex]}} · 实际：{{plan.label}}</view><view wx:for="{{plan.adjustments}}" wx:key="*this" class="notice">{{item}}</view><button wx:if="{{plan.skipAllowed}}" bindtap="skipPlan">跳过恢复日</button><view wx:if="{{plan.blockedReason}}" class="notice warning">{{plan.blockedReason}}</view><view class="muted">{{plan.reason}}</view><view wx:if="{{plan.estimate}}" class="notice">{{plan.estimate.measured?'实测 PB':'估算单次 PB'}} {{plan.estimate.range}} kg · 保守训练基准 {{plan.trainingMax}} kg</view>
     <view wx:if="{{plan.mode==='setup'}}" class="space"><button class="primary" bindtap="profile">填写资料，生成计划</button><view class="footer-note">没有 PB 也可以开始。首版面向健康成年人。</view></view>
     <view wx:else>
       <view class="section"><view class="section-title">训练前状态</view><view class="row"><text>疲劳程度</text><text class="tag">{{readiness.fatigue}} / 5</text></view><slider min="1" max="5" step="1" value="{{readiness.fatigue}}" activeColor="#245642" bindchange="fatigue" aria-label="疲劳程度"/><view class="fatigue-summary {{readiness.pain || readiness.fatigue >= 5?'warning':''}}"><view class="exercise-name">{{plan.fatigue.value}} · {{plan.fatigue.label}}</view><view class="muted">{{plan.fatigue.description}}</view><view>{{plan.fatigue.action}}</view></view><view wx:for="{{fatigueLevels}}" wx:key="value" class="muted">{{item.value}} {{item.label}} · {{item.description}}</view><view class="row"><text>今天有疼痛或明显不适</text><switch checked="{{readiness.pain}}" color="#a13c32" bindchange="pain" aria-label="疼痛或明显不适"/></view></view>
       <view wx:if="{{plan.exercises.length}}" class="section"><view class="row"><text class="section-title">{{plan.previewOnly?'后续参考计划':'今日动作'}}</text><text class="muted">{{plan.exercises.length}} 个动作</text></view><view class="warmup"><text wx:for="{{plan.warmup}}" wx:key="*this" class="muted warmup-line">{{item}}</text></view>
-        <button class="small fold-all" bindtap="toggleAllExercises">{{allPlanCollapsed?'全部展开':'全部收起'}}</button>
+        <view class="row">
+          <button class="small fold-all" bindtap="toggleAllExercises">{{allPlanCollapsed?'全部展开':'全部收起'}}</button>
+          <button wx:if="{{!viewFrozen && plan.mode!=='test' && plan.mode!=='assessment'}}" class="small" bindtap="addPlanExercise">增加动作</button>
+        </view>
         <view wx:for="{{plan.exercises}}" wx:key="id" class="exercise {{foldedExercises[item.id]?'collapsed':''}}">
           <view class="row"><view class="grow" bindtap="showDetail" data-id="{{item.id}}"><view class="exercise-name"><text class="number">0{{index+1}}</text>{{item.name}}</view><view wx:if="{{!foldedExercises[item.id]}}" class="exercise-meta">休息 {{item.rest}} 秒 · {{item.unit==='秒'?'保持姿势与呼吸':'保留 '+item.rir+' 次余力'}}</view></view><view class="fold-actions"><button class="small" data-id="{{item.id}}" bindtap="toggleExercise" aria-label="{{foldedExercises[item.id]?'展开':'收起'}}{{item.name}}">{{foldedExercises[item.id]?'展开':'收起'}}</button><button class="small link" data-id="{{item.id}}" bindtap="showDetail">动作图解</button></view></view>
           <view wx:if="{{foldedExercises[item.id]}}" class="plan-fold-summary"><text>{{item.calibrationRequired?'待试重':item.loadConvention==='bodyweight'?'自重':item.weight+' '+item.weightUnit}}</text><text>{{item.sets}} 组 × {{item.reps}} {{item.unit}}</text></view><view hidden="{{foldedExercises[item.id]}}">
@@ -66,13 +73,14 @@
 
 <view wx:if="{{swapPicker}}" class="modal-mask">
   <view class="modal">
-    <view class="section-title">{{swapPicker.planning?'设置备用动作':'替换待完成组'}} · {{swapPicker.name}}</view>
+    <view class="section-title">{{swapPicker.addition?'增加辅助动作':(swapPicker.planning?'设置备用动作':'替换待完成组')+' · '+swapPicker.name}}</view>
     <picker wx:if="{{swapPicker.choices.length}}" range="{{swapPicker.choices}}" range-key="label" value="{{swapPicker.index}}" bindchange="chooseLiveSwap"><view class="rir-choice">{{swapPicker.choices[swapPicker.index].label}} ▾</view></picker>
     <view wx:if="{{swapPicker.choices.length}}" class="muted">{{swapPicker.choices[swapPicker.index].reason}}</view>
     <view wx:if="{{swapPicker.hasInput}}" class="notice warning">确认后会覆盖待完成组中已填写的内容。已完成和已跳过的组会保留。</view>
     <button wx:if="{{swapPicker.planning && swapPicker.choices.length}}" class="primary" bindtap="savePlanBackup">设为备用</button>
     <button wx:if="{{swapPicker.planning && swapPicker.backup}}" data-clear="1" bindtap="savePlanBackup">清除备用</button>
-    <button wx:if="{{!swapPicker.planning}}" class="primary" bindtap="saveLiveSwap">确认替换待完成组</button>
+    <button wx:if="{{swapPicker.addition}}" class="primary" bindtap="savePlanAddition">加入计划</button>
+    <button wx:elif="{{!swapPicker.planning}}" class="primary" bindtap="saveLiveSwap">确认替换待完成组</button>
     <button bindtap="closeLiveSwap">取消</button>
   </view>
 </view>

@@ -136,6 +136,26 @@ test('native time selection, editing and frozen preview use the shared duration'
  assert.equal(today.data.timeIndex,1);
  assert.equal(today.data.plan.duration.label,duration);
 });
+test('native long-day plan can add a manual accessory and freezes the revised dose on start',()=>{
+ const app=setup(),K=require('../miniprogram/lib/coach'),date=P.dateKey();
+ app.store.save({...S.empty(),
+  profile:{age:30,weight:80,experience:'trained',goal:'muscle',days:[1,3,5],increment:2.5,pb:{squat:{weight:120,reps:1,date}}},
+  feedback:[{date,fatigue:1,pain:false,soreness:{}}]});
+ const today=page('today',app);today.chooseMode({detail:{value:2}});
+ today.chooseTime({detail:{value:K.timeBudgets.indexOf(120)}});
+ const original=today.data.plan;
+ assert.equal(original.availableMinutes,120);
+ assert.equal(original.exercises.filter(e=>e.timeSupplement).length,2);
+ today.addPlanExercise();
+ const name=today.data.swapPicker.choices[0].id;
+ today.savePlanAddition();
+ assert.equal(today.data.plan.exercises.at(-1).id,name);
+ assert.ok(today.data.plan.duration.max>original.duration.max);
+ today.start();today.browsePlan();
+ assert.equal(today.data.plan.exercises.at(-1).id,name);
+ assert.equal(today.data.plan.availableMinutes,120);
+ assert.equal(app.store.load().history.length,0);
+});
 test('native history can correct actual sets, cancel edits and delete without losing hand-entered PB',()=>{
  const K=require('../miniprogram/lib/coach'),app=setup(),day=P.dateKey();
  app.store.save({...S.empty(),profile:{age:32,weight:75,experience:'trained',goal:'strength',days:[1,3,5],increment:2.5,pb:{squat:{weight:80,reps:1,date:day}}}});

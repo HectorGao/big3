@@ -79,6 +79,23 @@ Page({
  saveManual(){try{const d=getApp().store.load(),m=this.data.manualEntry;d.history.unshift({id:'manual:'+Date.now(),date:m.date,lift:this.data.lift,mode:'manual',completed:false,rpe:7,sets:[{exercise:C.exercises[this.data.manualIndex].id,unit:C.exercises[this.data.manualIndex].unit,weightUnit:C.exercises[this.data.manualIndex].weightUnit,loadConvention:C.exercises[this.data.manualIndex].loadConvention,weight:Number(m.weight),reps:Number(m.reps),done:true,rir:null}]});getApp().store.save(d);this.setData({manualEntry:null});this.refresh();}catch(e){this.setData({error:e.message});}},
  discard(){wx.showModal({title:'放弃本次训练？',content:'本次尚未保存的组记录将被移除，历史训练不受影响。',success:r=>{if(r.confirm){try{const d=getApp().store.load();d.session=null;getApp().store.save(d);this.refresh();}catch(e){this.setData({error:e.message});}}}});},
  showDetail(e){const ex=C.byId(e.currentTarget.dataset.id);if(ex)wx.navigateTo({url:'/'+ex.media.pack+'/detail?id='+ex.id});},closeDetail(){this.setData({detail:null});},noop(){},
+ addPlanExercise(){
+  try{
+   if(this.data.viewFrozen)return;
+   const plan=this.data.plan;
+   const choices=K.exerciseOptions(getApp().store.load(),plan).filter(e=>!e.disabledReason)
+    .map(e=>({id:e.id,label:e.name+' · '+e.equipment,reason:e.purpose}));
+   if(!choices.length)throw Error('当前器械、恢复或组数限制下没有可增加的动作');
+   this.setData({swapPicker:{addition:true,choices,index:0},error:''});
+  }catch(error){this.setData({error:error.message});}
+ },
+ savePlanAddition(){
+  try{
+   const plan=this.data.plan,{choices,index}=this.data.swapPicker;
+   const ex=K.chooseExercise(getApp().store.load(),plan,choices[index].id);
+   this.setData({plan:K.timedPlan({...plan,exercises:[...plan.exercises,ex]}),swapPicker:null,error:''});
+  }catch(error){this.setData({swapPicker:null,error:error.message});}
+ },
  replace(e){if(this.data.viewFrozen)return;const index=Number(e.currentTarget.dataset.index);const ex=this.data.plan.exercises[index];const options=K.replacementOptions(getApp().store.load(),this.data.plan,ex.id);if(!options.length){this.setData({error:'当前动作类型及恢复限制下没有合适替代'});return;}wx.showActionSheet({itemList:options.map(e=>e.name+' · '+e.equipment),success:r=>{try{const replacement=options[r.tapIndex];const plan=JSON.parse(JSON.stringify(this.data.plan));plan.exercises[index]=K.replaceExercise(getApp().store.load(),plan,ex.id,replacement.id);this.setData({plan:K.timedPlan(plan)});}catch(error){this.setData({error:error.message});}}});},
  planBackup(e){
   try{
