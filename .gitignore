@@ -36,3 +36,12 @@ runtime/
 *.demo-credentials-*.json
 .wrangler/
 .edgeone/
+
+# Generated mobile builds and signing material
+*.apk
+*.aab
+*.apks
+*.idsig
+*.jks
+*.p12
+*.keystore

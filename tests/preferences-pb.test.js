@@ -64,3 +64,80 @@ test('partial completion uses actual date, best qualified set, and never decreas
  const yesterday=K.add(today,-1);store.finish(s,yesterday);assert.equal(store.load().profile.pb.squat.date,yesterday);assert.equal(store.load().profile.pb.squat.weight,115);
  s=draft(store,[{weight:110}]);assert.equal(store.finish(s).pbUpdates.length,0);assert.equal(store.load().profile.pb.squat.weight,115);
 });
+test('historical corrections recalculate sourced bests, preserve manual PB and leave drafts frozen',()=>{
+ const {store}=setup();
+ const older=store.finish(draft(store,[{weight:110}]),K.add(today,-2));
+ const newer=store.finish(draft(store,[{weight:120},{weight:115,reps:5,rir:1}]),K.add(today,-1));
+ const data=store.load();data.session=K.session(K.prescription(data,'bench'));
+ store.save(data);const frozen=store.load().session,entered=data.profile.manualPB;
+ const changed=store.correctRecord(newer,{date:today,sets:[{weight:105},{quality:false}]});
+ assert.deepEqual(changed.session,frozen);assert.deepEqual(changed.profile.manualPB,entered);
+ assert.equal(changed.profile.pb.squat.recordId,older.id);assert.equal(changed.profile.pb.squat.weight,110);
+ assert.equal(changed.profile.estimatedPB.squat,undefined);assert.equal(changed.history[0].date,today);
+ assert.equal(changed.history[0].completed,false);assert.deepEqual(changed.history[0].pbUpdates,[]);
+ assert.throws(()=>store.removeRecord(newer),/变化/);
+ const requalified=store.correctRecord(changed.history[0],{date:today,sets:[{}, {quality:true,rir:2,reps:3}]});
+ assert.equal(requalified.profile.estimatedPB.squat.reps,3);
+ const remaining=store.removeRecord(requalified.history[0]);assert.equal(remaining.profile.estimatedPB.squat,undefined);
+ assert.equal(K.achievements(remaining).find(l=>l.id==='squat').measured.weight,110);
+ assert.deepEqual(store.removeRecord(remaining.history[0]).profile.pb,base().profile.pb);
+});
+test('legacy PB chain recovers hand entry before removing a source and never fabricates missing provenance',()=>{
+ const {store}=setup();store.finish(draft(store,[{weight:110}]),K.add(today,-2));store.finish(draft(store,[{weight:120}]));
+ const legacy=store.load();delete legacy.profile.manualPB;store.save(legacy);
+ const first=store.removeRecord(legacy.history[1]);assert.equal(first.profile.manualPB.squat.weight,100);assert.equal(first.profile.pb.squat.weight,120);
+ const last=store.removeRecord(first.history[0]);assert.equal(last.profile.pb.squat.weight,100);
+ const orphan={...legacy,profile:{...legacy.profile,pb:{squat:legacy.profile.pb.squat}},history:[]};store.importRaw(JSON.stringify(orphan));
+ assert.equal(store.load().profile.pb.squat,undefined);
+});
+test('invalid corrections and failed writes preserve original history and sources atomically',()=>{
+ const {store,fail}=setup();const record=store.finish(draft(store,[{weight:110}]));
+ const raw=store.exportRaw();
+ for(const patch of [{weight:''},{reps:0},{rir:9},{quality:'false'}]){
+   assert.throws(()=>store.correctRecord(record,{date:today,sets:[patch]}));assert.equal(store.exportRaw(),raw);
+ }
+ assert.throws(()=>store.correctRecord(record,{date:K.add(today,1),sets:[{}]}));
+ fail();assert.throws(()=>store.removeRecord(record),/quota/);assert.equal(store.exportRaw(),raw);
+});
+test('a measured single below a manual multi-rep estimate remains visible through correction and deletion',()=>{
+ const {store}=setup(),manual={squat:{weight:100,reps:5,date:K.add(today,-14)}};
+ store.saveProfile(base().profile,manual);
+ const report=()=>K.overview(store.load(),today).achievements.find(a=>a.id==='squat');
+ const trainingMax=()=>K.prescription(store.load(),'squat',K.add(today,3),feedback,{mode:'volume'}).trainingMax;
+ const original=trainingMax(),record=store.finish(draft(store,[{weight:105}]));
+ assert.equal(report().measured.weight,105);assert.equal(report().measured.recordId,record.id);
+ assert.equal(report().latest.range,'112.5–116.7');assert.equal(trainingMax(),original);
+ const corrected=store.correctRecord(record,{date:today,sets:[{weight:95}]});
+ assert.equal(report().measured.weight,95);assert.equal(report().latest.range,'112.5–116.7');assert.equal(trainingMax(),original);
+ store.removeRecord(corrected.history[0]);assert.equal(report().measured,null);
+ assert.equal(report().latest.range,'112.5–116.7');assert.equal(trainingMax(),original);
+});
+test('qualifying multi-rep bests rank independently of the measured single, including on upgrade',()=>{
+ const {store}=setup(),manual={squat:{weight:150,reps:1,date:K.add(today,-14)}};
+ store.saveProfile(base().profile,manual);
+ const older=store.finish(draft(store,[{weight:95,reps:5,rir:1}]),K.add(today,-3));
+ const newer=store.finish(draft(store,[{weight:100,reps:5,rir:2}]));
+ assert.equal(store.load().profile.estimatedPB.squat.recordId,newer.id);
+ assert.deepEqual(store.load().profile.pb,manual);
+ const original=store.load();original.version=4;delete original.profile.estimatedPB;delete original.profile.manualPB;
+ original.history.forEach(record=>{record.pbUpdates=[];});
+ const upgraded=store.importRaw(JSON.stringify(original));
+ assert.equal(upgraded.profile.estimatedPB.squat.recordId,newer.id);assert.deepEqual(upgraded.history,original.history);
+ const corrected=store.correctRecord(upgraded.history[0],{date:today,sets:[{weight:90}]});
+ assert.equal(corrected.profile.estimatedPB.squat.recordId,older.id);
+ store.removeRecord(corrected.history.find(record=>record.id===older.id));
+ assert.equal(store.load().profile.estimatedPB.squat.weight,90);assert.deepEqual(store.load().profile.pb,manual);
+});
+test('historical prescriptions use the baseline available on the selected date',()=>{
+ const {store}=setup(),observed=K.add(today,-12),viewed=K.add(today,-6);
+ const data=base();data.profile.pb.squat={weight:150,reps:1,date:today};store.save(data);
+ store.finish(draft(store,[{weight:100}]),observed);
+ const main=date=>K.prescription(store.load(),'squat',date,feedback,{mode:'volume'}).exercises[0];
+ assert.equal(main(K.add(observed,-1)).calibrationRequired,true);
+ assert.equal(main(viewed).capacity,90);assert.equal(main(viewed).calibrationRequired,false);
+ assert.ok(main(viewed).loadSource.includes(observed));
+ assert.equal(main(today).capacity,135);
+ store.finish(draft(store,[{weight:160}]),today);
+ assert.equal(main(viewed).capacity,90);
+ assert.equal(main(today).capacity,144);
+});

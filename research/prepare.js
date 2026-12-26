@@ -35,7 +35,7 @@ function prepare(input,{now=new Date()}={}){
   const past=[];
   const history=deduplicate(person.history,'Session').sort((a,b)=>String(a.date).localeCompare(String(b.date))||a.id.localeCompare(b.id));
   for(const session of history){
-   if(session.synthetic||!P.validDate(session.date)||session.date>input.asOfDate||session.retrospective||session.mode==='manual'||session.context?.date&&session.context.date!==session.date){reject('unsupportedSession');continue;}
+   if(session.synthetic||!P.validDate(session.date)||session.date>input.asOfDate||session.retrospective||['manual','free'].includes(session.mode)||session.context?.date&&session.context.date!==session.date){reject('unsupportedSession');continue;}
    if(!Array.isArray(session.sets))throw Error('训练组格式无效');
    let order=0;
    for(const set of deduplicate(session.sets,'Set')){

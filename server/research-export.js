@@ -11,7 +11,7 @@ function snapshot(rows,source,createdAt=new Date().toISOString()){
   const data=JSON.parse(r.data);if(data.synthetic)return [];
   const participant=digest(r.id).slice(0,32);
   const history=(data.history||[]).filter(h=>!h.synthetic).map(h=>({
-   id:digest(participant+':'+h.id),date:P.validDate(h.date)?h.date:null,lift:choice(h.lift,C.lifts.map(l=>l.id)),
+   id:digest(participant+':'+h.id),date:P.validDate(h.date)?h.date:null,lift:choice(h.lift,[...C.lifts.map(l=>l.id),'free']),
    mode:choice(h.mode,Object.keys(P.modes)),requestedMode:choice(h.requestedMode,Object.keys(P.modes)),rpe:number(h.rpe),completed:flag(h.completed),retrospective:flag(h.retrospective),
    context:h.researchContext?.schema===1?{
     schema:1,date:P.validDate(h.researchContext.date)?h.researchContext.date:null,plannerVersion:version(h.researchContext.plannerVersion),build:version(h.researchContext.build),

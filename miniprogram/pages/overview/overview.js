@@ -2,7 +2,14 @@ const K=require('../../lib/coach'),P=require('../../lib/planner'),C=require('../
 Page({
  data:{viewDate:P.dateKey(),today:P.dateKey(),report:null,detail:null,error:'',muscles:C.muscles,feedback:null,maxTesting:false},
  onShow(){this.refresh();},
- refresh(){try{const d=getApp().store.load();const report=K.overview(d,this.data.viewDate);report.schedule=report.schedule.map(p=>({...p,today:p.date===P.dateKey(),selected:p.date===this.data.viewDate,name:p.lift?C.lifts.find(l=>l.id===p.lift).name:p.label}));report.trends=report.trends.map(t=>({...t,weeks:t.weeks.map(w=>({...w,height:w.volume?Math.max(3,w.volume/Math.max(...t.weeks.map(x=>x.volume),1)*100):0}))}));this.setData({report,maxTesting:d.settings.maxTesting,error:''});}catch(e){this.setData({error:e.message});}},
+ refresh(){try{const d=getApp().store.load();const report=K.overview(d,this.data.viewDate);report.recent=report.recent.map(K.recordSummary);report.achievements=report.achievements.map(a=>({...a,points:a.points.slice(-12)}));report.schedule=report.schedule.map(p=>({...p,today:p.date===P.dateKey(),selected:p.date===this.data.viewDate,name:p.lift?C.lifts.find(l=>l.id===p.lift).name:p.label}));report.trends=report.trends.map(t=>({...t,weeks:t.weeks.map(w=>({...w,height:w.volume?Math.max(3,w.volume/Math.max(...t.weeks.map(x=>x.volume),1)*100):0}))}));const live=d.session?{name:P.recordName(d.session),date:d.session.date,done:d.session.sets.filter(s=>s.done).length,total:d.session.sets.length}:null;this.setData({report,live,hasProfile:!!d.profile,today:P.dateKey(),maxTesting:d.settings.maxTesting,error:''});}catch(e){this.setData({error:e.message});}},
+ resume(){
+  const globals=getApp().globalData;
+  globals.selectedDate=null;globals.selectedLift=null;globals.resumeWorkout=true;
+  wx.switchTab({url:'/pages/today/today'});
+ },
+ profile(){wx.switchTab({url:'/pages/profile/profile'});},
+ freeLog(){getApp().globalData.logDate=this.data.viewDate>P.dateKey()?P.dateKey():this.data.viewDate;wx.navigateTo({url:'/pages/free-log/free-log'});},
  open(e){this.setData({detail:this.data.report.schedule.find(p=>p.date===e.currentTarget.dataset.date)});},
  chooseDate(e){this.setData({viewDate:e.detail.value});this.refresh();},
  preview(){getApp().globalData.selectedDate=this.data.detail.date;getApp().globalData.selectedLift=this.data.detail.lift;wx.switchTab({url:'/pages/today/today'});},
