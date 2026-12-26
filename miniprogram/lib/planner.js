@@ -117,6 +117,28 @@
     const calibrationRequired=weight===null;
     return {...ex,sets,reps,weight,capacity:capacity?Math.round(capacity*10)/10:null,rir:ex.measurement.kind==='duration'?null:effort,source,loadSource:source,calibration:calibrationRequired,calibrationRequired,machineId,increment,rest:main?mode==='intensity'?240:180:ex.isolation?90:120,main};
   }
+  const freeSetLimit=20;
+  function recentExercises(history,date=dateKey()) {
+    const items=[],seen=new Set();
+    const recent=history.filter(r=>r.date<=date).sort((a,b)=>b.date.localeCompare(a.date));
+    for(const record of recent){
+      for(let i=record.sets.length-1;i>=0;i--){
+        const row=record.sets[i],exercise=C.byId(row.exercise);
+        if(!row.done||row.skipped||row.warmup||row.calibration||row.quality===false||row.success===false||!exercise)continue;
+        const machine=['machine-stack','assistance'].includes(exercise.loadConvention);
+        const machineId=machine&&row.machineId&&row.machineId!=='default'?row.machineId:'';
+        const key=JSON.stringify([exercise.id,machineId]);
+        if(seen.has(key))continue;
+        seen.add(key);
+        const comparable=(!machine||machineId)&&compatibleLoad(row,exercise,machineId)&&(!row.unit||row.unit===exercise.unit);
+        items.push({id:exercise.id,name:exercise.name,machineId,date:record.date,
+          weight:comparable?Number(row.weight):'',reps:comparable?Number(row.reps):'',
+          dose:comparable?actualSetText(row):''});
+        if(items.length===4)return items;
+      }
+    }
+    return items;
+  }
   function recordName(record) {
     return record.mode==='free'?C.byId(record.sets[0].exercise).name:C.lifts.find(l=>l.id===record.lift).name;
   }
@@ -132,11 +154,15 @@
     if(!Array.isArray(r.sets)||!r.sets.length||r.sets.length>100||!r.sets.some(s=>s?.done))return '至少需要一组实际完成记录。';
     for(const s of r.sets) if(!s||!C.byId(s.exercise)||typeof s.done!=='boolean'||!numberIn(s.weight,0,600)||!numberIn(s.reps,1,300)||!Number.isInteger(Number(s.reps))||s.targetReps!==undefined&&(!numberIn(s.targetReps,1,300)||!Number.isInteger(Number(s.targetReps)))) return '每组需填写有效重量和次数。';
     if(free){
-      const row=r.sets[0],exercise=C.byId(row.exercise);
-      if(r.sets.length!==1||row.warmup||row.calibration||row.pbAttempt||row.rir!=null||row.entryMode!=='free')return '自由记录应保留一个已完成的实际组。';
-      if(row.loadConvention!==exercise.loadConvention||row.unit!==exercise.unit||row.weightUnit!==exercise.weightUnit)return '自由记录应保留动作原有的计量单位。';
-      if(exercise.loadConvention==='bodyweight'&&Number(row.weight)!==0)return '自重动作请记为 0 kg。';
-      if(row.machineId!=null&&(typeof row.machineId!=='string'||!row.machineId.trim()||row.machineId.length>80))return '器械名称应为 1–80 个字符。';
+      const first=r.sets[0],exercise=C.byId(first.exercise);
+      if(r.sets.length>freeSetLimit)return '一次最多记录 '+freeSetLimit+' 组。';
+      for(const row of r.sets){
+        if(!row.done||row.warmup||row.calibration||row.pbAttempt||row.rir!=null||row.entryMode!=='free')return '自由记录只能保存实际完成组。';
+        if(row.exercise!==first.exercise||row.machineId!==first.machineId)return '一次只记录同一个动作和同一台器械。';
+        if(row.loadConvention!==exercise.loadConvention||row.unit!==exercise.unit||row.weightUnit!==exercise.weightUnit)return '自由记录应保留动作原有的计量单位。';
+        if(exercise.loadConvention==='bodyweight'&&Number(row.weight)!==0)return '自重动作请记为 0 kg。';
+        if(row.machineId!=null&&(typeof row.machineId!=='string'||!row.machineId.trim()||row.machineId.length>80))return '器械名称应为 1–80 个字符。';
+      }
     }
     if(r.sets.some(s=>s.done&&s.calibrationRequired))return '待试重不能作为实际工作组保存。';
     if(r.sets.some(s=>s.done&&s.skipped))return '放弃的组不能计入已完成训练。';
@@ -186,6 +212,11 @@
     }
     return hasReps?load+' × '+Number(row.targetReps)+' '+(row.unit||'（单位未记录）'):load+' · 完成量未记录';
   }
+  function actualSetText(row) {
+    const ex=C.byId(row.exercise);
+    return setTargetText({...row,targetWeight:row.weight,targetReps:row.reps,
+      unit:row.unit||ex?.unit,loadConvention:row.loadConvention||ex?.loadConvention});
+  }
   function workSets(e) {
     return Array.from({length:e.sets},(_,i)=>({
       key:e.id+'-'+i,exercise:e.id,name:e.name,unit:e.unit,weightUnit:e.weightUnit,
@@ -203,6 +234,6 @@
     if(plan.exercises.some(e=>!C.byId(e.id)||!numberIn(e.sets,1,8)||!Number.isInteger(Number(e.sets))||!numberIn(e.reps,1,300)||!Number.isInteger(Number(e.reps))||!(e.calibrationRequired&&e.weight===null)&&!numberIn(e.weight,0,600)))throw new Error('请填写有效重量、1–8 组和有效次数，再开始训练。');
     return {id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),date:plan.date,lift:plan.lift,mode:plan.mode,researchContext:plan.researchContext?JSON.parse(JSON.stringify(plan.researchContext)):null,completed:false,rpe:7,sets:plan.exercises.flatMap(workSets),deadline:0};
   }
-  const api={modes,recordName,dateKey,validDate,daysBetween,validateProfile,estimateMax,validateRecord,makePlan,planView,upcoming,createSession,workSets,setTargetText,prescribe,compatibleLoad,exerciseHistory};
+  const api={modes,recordName,dateKey,validDate,daysBetween,validateProfile,estimateMax,validateRecord,makePlan,planView,upcoming,createSession,workSets,setTargetText,actualSetText,prescribe,compatibleLoad,exerciseHistory,freeSetLimit,recentExercises};
   if(typeof module!=='undefined')module.exports=api;else globalThis.MusclePlanner=api;
 })();

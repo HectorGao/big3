@@ -1,6 +1,8 @@
 <view class="page">
-  <view class="title">{{session && showSession?'本次训练':'训练计划'}}</view>
-  <button class="small link" bindtap="freeLog">直接记一组</button>
+  <view class="row">
+    <view class="title">{{session && showSession?'本次训练':'训练计划'}}</view>
+    <button class="small link" bindtap="freeLog">快速记录</button>
+  </view>
   <view class="date-controls"><picker mode="date" value="{{viewDate}}" disabled="{{session && showSession}}" aria-label="选择训练日期" bindchange="chooseDate"><view>{{viewDate}} ▾</view></picker><button class="small" disabled="{{session && showSession}}" bindtap="chooseToday">回到今天</button><picker range="{{modeLabels}}" value="{{modeIndex}}" disabled="{{session && showSession}}" aria-label="选择训练日类型" bindchange="chooseMode"><view>{{session && showSession?sessionLabel:modeLabels[modeIndex]}} ▾</view></picker><picker wx:if="{{hasProfile}}" range="{{timeLabels}}" value="{{timeIndex}}" disabled="{{viewFrozen || (session && session.date===viewDate)}}" aria-label="当天可用时间" bindchange="chooseTime"><view>可用时间 {{timeLabels[timeIndex]}} ▾</view></picker></view>
   <view class="segments lift-picker"><button wx:for="{{lifts}}" wx:key="id" class="{{lift===item.id?'active':''}}" data-id="{{item.id}}" bindtap="changeLift"><view class="lift-photo"><image src="/assets/equipment.jpg" mode="widthFix" style="left:{{index * -100}}%" /></view><view class="lift-label">{{item.name}}</view></button></view>
   <view wx:if="{{hasProfile}}" class="training-equipment"><view class="label">可用器械</view><checkbox-group bindchange="equipment"><label wx:for="{{equipmentRows}}" wx:key="name"><checkbox color="#245642" value="{{item.name}}" checked="{{item.selected}}" disabled="{{!!session}}"/>{{item.name}}</label></checkbox-group><view wx:if="{{session}}" class="muted">训练结束后可修改器械。</view></view>
@@ -19,8 +21,13 @@
       <view class="section"><view class="section-title">训练前状态</view><view class="row"><text>疲劳程度</text><text class="tag">{{readiness.fatigue}} / 5</text></view><slider min="1" max="5" step="1" value="{{readiness.fatigue}}" activeColor="#245642" bindchange="fatigue" aria-label="疲劳程度"/><view class="fatigue-summary {{readiness.pain || readiness.fatigue >= 5?'warning':''}}"><view class="exercise-name">{{plan.fatigue.value}} · {{plan.fatigue.label}}</view><view class="muted">{{plan.fatigue.description}}</view><view>{{plan.fatigue.action}}</view></view><view wx:for="{{fatigueLevels}}" wx:key="value" class="muted">{{item.value}} {{item.label}} · {{item.description}}</view><view class="row"><text>今天有疼痛或明显不适</text><switch checked="{{readiness.pain}}" color="#a13c32" bindchange="pain" aria-label="疼痛或明显不适"/></view></view>
       <view wx:if="{{plan.exercises.length}}" class="section"><view class="row"><text class="section-title">{{plan.previewOnly?'后续参考计划':'今日动作'}}</text><text class="muted">{{plan.exercises.length}} 个动作</text></view><view class="warmup"><text wx:for="{{plan.warmup}}" wx:key="*this" class="muted warmup-line">{{item}}</text></view>
         <view class="row">
+          <button wx:if="{{!viewFrozen && plan.mode!=='test' && plan.mode!=='assessment'}}" class="small" bindtap="routines">收藏与最近</button>
           <button class="small fold-all" bindtap="toggleAllExercises">{{allPlanCollapsed?'全部展开':'全部收起'}}</button>
           <button wx:if="{{!viewFrozen && plan.mode!=='test' && plan.mode!=='assessment'}}" class="small" bindtap="addPlanExercise">增加动作</button>
+        </view>
+        <view wx:if="{{plan.routineName}}" class="notice">
+          <view class="row"><text>{{plan.routineName}}</text><button class="small link" bindtap="resetRoutine">恢复推荐</button></view>
+          <view wx:for="{{plan.routineNotes}}" wx:key="*this">{{item}}</view>
         </view>
         <view wx:for="{{plan.exercises}}" wx:key="id" class="exercise {{foldedExercises[item.id]?'collapsed':''}}">
           <view class="row"><view class="grow" bindtap="showDetail" data-id="{{item.id}}"><view class="exercise-name"><text class="number">0{{index+1}}</text>{{item.name}}</view><view wx:if="{{!foldedExercises[item.id]}}" class="exercise-meta">休息 {{item.rest}} 秒 · {{item.unit==='秒'?'保持姿势与呼吸':'保留 '+item.rir+' 次余力'}}</view></view><view class="fold-actions"><button class="small" data-id="{{item.id}}" bindtap="toggleExercise" aria-label="{{foldedExercises[item.id]?'展开':'收起'}}{{item.name}}">{{foldedExercises[item.id]?'展开':'收起'}}</button><button class="small link" data-id="{{item.id}}" bindtap="showDetail">动作图解</button></view></view>
@@ -40,7 +47,12 @@
     <view wx:if="{{session.date !== date}}" class="notice warning">训练草稿已跨日。请先保存已完成组或放弃，再重新评估今天的计划。</view>
     <view wx:if="{{session.mode==='test'}}"><view class="notice warning">失败、疼痛或动作失控后停止加重，最多三次尝试。</view><button bindtap="nextAttempt">下一次尝试</button><button class="warning space" bindtap="stopTest">停止测试</button></view>
     <view class="muted">填写实际重量和次数后勾选保存。自重填 0，哑铃填单只重量，单侧动作每侧计次。</view>
-    <view wx:if="{{remaining>0}}" class="timer row"><view><text class="muted">组间休息 </text><text class="metric">{{timerText}}</text></view><button class="small" bindtap="skipTimer">跳过</button></view>
+    <view wx:if="{{remaining>0}}" class="timer row">
+      <view><view class="muted">组间休息</view><view class="metric">{{timerText}}</view></view>
+      <button class="small" bindtap="adjustTimer" data-seconds="-15" aria-label="减少 15 秒">−15 秒</button>
+      <button class="small" bindtap="adjustTimer" data-seconds="15" aria-label="增加 15 秒">+15 秒</button>
+      <button class="small link" bindtap="skipTimer">跳过</button>
+    </view>
     <view class="set-row set-label"><text>动作 / 组</text><text>重量</text><text>{{sessionMeasure}}</text><text>完成</text></view>
     <view wx:for="{{session.sets}}" wx:key="key" class="set-row {{item.done?'done':''}} {{item.skipped?'skipped':''}}"><view wx:if="{{previousByRow[index]}}" class="previous-workout">
       <block wx:if="{{previousByRow[index].records.length}}">
@@ -56,7 +68,7 @@
   <button class="small space" bindtap="manual">补记实际训练</button><view wx:if="{{!session && testStatus}}" class="section"><view class="muted">{{testStatus.reason}}</view><button bindtap="requestTest" disabled="{{!testStatus.eligible}}">申请测试准备</button></view>
   <view class="footer-note">疼痛时停止训练。卧推与深蹲请使用保护装置。计划和估算仅供一般健身参考。</view>
 </view>
-<view wx:if="{{manualEntry}}" class="modal-mask"><view class="modal"><view class="section-title">补记已经发生的训练</view><view class="notice">这不是训练许可；疼痛时应停止。每次补记一组。</view><picker mode="date" end="{{date}}" data-field="date" bindchange="manualField"><view>{{manualEntry.date}} ↓</view></picker><picker range="{{manualExercises}}" range-key="name" value="{{manualIndex}}" bindchange="manualExercise"><view>{{manualExercises[manualIndex].name}} · {{manualExercises[manualIndex].weightUnit}} ↓</view></picker><input type="digit" value="{{manualEntry.weight}}" data-field="weight" bindinput="manualField" aria-label="实际重量"/><input type="number" value="{{manualEntry.reps}}" data-field="reps" bindinput="manualField" aria-label="实际次数或秒"/><button bindtap="saveManual" class="primary">保存实际组</button></view></view>
+<view wx:if="{{manualEntry}}" class="modal-mask"><view class="modal"><view class="section-title">补记已经发生的训练</view><view class="notice">这不是训练许可；疼痛时应停止。每次补记一组。</view><picker mode="date" end="{{date}}" data-field="date" bindchange="manualField"><view>{{manualEntry.date}} ↓</view></picker><picker range="{{manualExercises}}" range-key="name" value="{{manualIndex}}" bindchange="manualExercise"><view>{{manualExercises[manualIndex].name}} · {{manualExercises[manualIndex].weightUnit}} ↓</view></picker><input type="digit" value="{{manualEntry.weight}}" data-field="weight" bindinput="manualField" aria-label="实际重量"/><input type="number" value="{{manualEntry.reps}}" data-field="reps" bindinput="manualField" aria-label="实际次数或秒"/><button bindtap="saveManual" class="primary">保存 1 组</button></view></view>
 <view wx:if="{{detail}}" class="modal-mask" bindtap="closeDetail"><view class="modal" catchtap="noop"><view class="row"><view class="section-title">{{detail.name}}</view><button class="small" bindtap="closeDetail">关闭</button></view><text class="muted">{{detail.en}} · {{detail.equipment}}</text><exercise-figure exercise-id="{{detail.id}}" label="{{detail.name}}"/><view class="muted">起始与结束姿势示意；请同时阅读下方动作要点。</view><view class="step" wx:for="{{detail.steps}}" wx:key="*this"><text class="number">0{{index+1}}</text>{{item}}</view><view class="notice warning">{{detail.caution}}</view></view></view>
 
 <view wx:if="{{manualLoad}}" class="modal-mask"><view class="modal"><view class="section-title">{{loadExercise.name}} · 直接填写</view><view class="notice">自己选择可控的工作重量，未经过试重确认；疼痛或动作失控时停止。仅填写未完成组，原目标不变。</view><text>{{loadExercise.weightUnit}}</text><input type="digit" value="{{manualLoad.weight}}" data-field="weight" bindinput="loadField"/><text>{{loadExercise.unit}}</text><input type="number" value="{{manualLoad.reps}}" data-field="reps" bindinput="loadField"/><view wx:if="{{loadExercise.loadConvention==='machine-stack' || loadExercise.loadConvention==='assistance'}}"><text>设备名称（可不填）</text><input value="{{manualLoad.machineId}}" data-field="machineId" bindinput="loadField"/></view><button class="primary" bindtap="saveLoad">填写待完成组</button><button bindtap="closeLoad">取消</button><view class="error" wx:if="{{error}}">{{error}}</view></view></view>
@@ -83,4 +95,25 @@
     <button wx:elif="{{!swapPicker.planning}}" class="primary" bindtap="saveLiveSwap">确认替换待完成组</button>
     <button bindtap="closeLiveSwap">取消</button>
   </view>
+</view>
+
+<view class="modal-mask" wx:if="{{library}}" bindtap="closeRoutines">
+  <scroll-view scroll-y class="modal" catchtap="noop">
+    <view class="row"><text class="section-title">收藏与最近训练</text><button class="small" bindtap="closeRoutines">关闭</button></view>
+    <text class="muted">仅显示同一主项和训练日类型。载入时会重新核对器械、重量和恢复状态。</text>
+    <view wx:if="{{error}}" class="error">{{error}}</view>
+    <label class="field">收藏当前方案<input value="{{library.name}}" maxlength="60" bindinput="routineName" aria-label="收藏名称"/></label>
+    <button class="primary" bindtap="saveRoutine">保存到收藏</button>
+    <view class="section" wx:if="{{library.saved.length}}">
+      <view class="section-title">已收藏</view>
+      <view class="row" wx:for="{{library.saved}}" wx:key="id">
+        <button class="grow small" bindtap="useRoutine" data-id="{{item.id}}">{{item.name}} · {{item.count}} 项</button>
+        <button class="small link" bindtap="removeRoutine" data-id="{{item.id}}">移除</button>
+      </view>
+    </view>
+    <view class="section" wx:if="{{library.recent.length}}">
+      <view class="section-title">沿用最近训练</view>
+      <button wx:for="{{library.recent}}" wx:key="id" class="small" bindtap="useRoutine" data-past="1" data-id="{{item.id}}">{{item.date}} · {{item.name}} · {{item.count}} 组</button>
+    </view>
+  </scroll-view>
 </view>

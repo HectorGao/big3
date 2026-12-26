@@ -19,5 +19,26 @@
 </view>
 <button class="link space" bindtap="science">计算依据与适用范围</button>
 <view class="notice">年龄和体重不会直接换算安全重量。65 岁及以上默认使用技术适应模板；如有伤病或其他健康限制，请先接受专业评估。</view><button class="primary" bindtap="save">{{saved?'资料已保存':'保存训练档案'}}</button>
-<view class="section"><view class="section-title">数据与隐私</view><view class="muted">不采集姓名、手机号和位置，不上传训练数据。清理微信存储或换机会丢失本地记录，请定期导出备份。</view><view class="row space"><button class="small grow" bindtap="export">导出备份</button><button class="small grow" bindtap="backupPanel">恢复备份</button></view><view wx:if="{{showBackup}}" class="space"><textarea value="{{backup}}" bindinput="backupInput" maxlength="5000000" placeholder="粘贴 JSON 备份" aria-label="备份内容"/><view class="row space"><button class="small grow" bindtap="copy">复制到剪贴板</button><button class="small grow" bindtap="import">验证并恢复</button></view></view></view>
-<view class="footer-note">{{release.name}} v{{release.version}} · {{release.build}} · 本地版<br/>训练规则为一般健身模板，未经过个体临床验证。动作与图示用于辅助理解，不代替现场技术指导。</view></view>
+<view class="section">
+ <view class="section-title">数据与隐私</view>
+ <view class="muted">记录仅保存在这台设备上，不会自动同步。清理微信存储或换机前，请先导出备份。</view>
+ <view class="row space">
+  <button class="small grow" bindtap="export">导出备份</button>
+  <button class="small grow" bindtap="backupPanel">恢复备份</button>
+ </view>
+ <view wx:if="{{showBackup}}" class="space">
+  <view wx:if="{{backupMode==='export'}}">
+   <view class="notice">备份含个人档案和训练记录，文件未加密。请只转发给自己的文件传输助手，或保存在私人设备。</view>
+   <button class="space" bindtap="shareBackup">转发 JSON 备份文件</button>
+   <button class="link space" bindtap="copy">复制到剪贴板</button>
+  </view>
+  <view wx:else>
+   <button bindtap="chooseBackup">从微信聊天选择 JSON 文件</button>
+   <textarea wx:if="{{!large}}" value="{{backup}}" bindinput="backupInput" maxlength="5000000" placeholder="或在此粘贴 JSON 备份" aria-label="备份内容"/>
+  </view>
+  <view wx:if="{{backupInfo}}" class="muted space">共 {{backupInfo.records}} 条训练记录{{backupInfo.latest?' · 最近 '+backupInfo.latest:''}}{{backupInfo.draft?' · 含训练草稿':''}}</view>
+  <view wx:if="{{backupError}}" class="error">{{backupError}}</view>
+  <button wx:if="{{backupMode==='import'}}" class="space" bindtap="import">验证并恢复</button>
+ </view>
+</view>
+<view class="footer-note">{{release.name}} v{{release.version}} · {{release.build}} · 本地版</view><view class="footer-note">训练规则为一般健身模板，未经过个体临床验证。动作与图示用于辅助理解，不代替现场技术指导。</view></view>

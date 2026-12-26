@@ -10,6 +10,8 @@
 | --- | --- |
 | [用户指南](user-guide.md) | 建档、训练、试重、保存、收藏、补录、回声和备份 |
 | [网页 README](../preview/README.md) | 本地启动、静态构建、模块与常见问题 |
+| [0.5.0 产品改进与验证](release-0.5.0.md) | 训记对比、双端交付范围和未验收项目 |
+| [安卓离线版](../android/README.md) | 安装、覆盖升级、文件迁移、构建与签名 |
 | [微信 README](../miniprogram/README.md) | 导入、共享逻辑、分包和真机验证边界 |
 | [后端 README](../server/README.md) | 环境变量、账号、API、数据库与模拟数据 |
 | [研究 README](../research/README.md) | 授权数据准备的入口与产物 |
@@ -20,6 +22,7 @@
 
 | 文档 | 内容 |
 | --- | --- |
+| [微信小程序发布指南](wechat-launch.md) | 从直接导入、预览、体验版到审核发布，以及是否需要后台 |
 | [GitHub 与静态托管](github-static-hosting.md) | Actions、Pages 自动发布、训练记录存储边界、Cloudflare / EdgeOne 配置 |
 | [生产账号与每周备份](production-accounts-backup.md) | 正式管理员初始化、生产隔离、手动下载及恢复边界 |
 | [Cloudflare 发布记录](cloudflare-deployment.md) | 某次 Workers 静态上传的版本、校验与限制 |

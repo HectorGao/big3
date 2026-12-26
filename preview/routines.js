@@ -15,13 +15,13 @@ function customOrder(p){
 function reorderPlan(from,to){const ids=currentPlan.exercises.map(e=>e.id),index=ids.indexOf(from);if(index<0||!ids.includes(to)||from===to)return;ids.splice(index,1);ids.splice(ids.indexOf(to),0,from);routineState.order=ids;render();}
 function favoriteDialog(){
  const favorites=data.favorites.filter(r=>r.lift===lift&&r.mode===currentPlan.mode);
- const past=data.history.filter(h=>h.lift===lift&&h.mode===currentPlan.mode).slice(0,8);
+ const past=data.history.filter(h=>h.lift===lift&&h.mode===currentPlan.mode).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8);
  showDialog(`<div class="dialog-heading"><h2>收藏与最近训练</h2>${button(icon('x'),'close','icon-button','aria-label="关闭"')}</div><p class="text-muted">${C.lifts.find(l=>l.id===lift).name} · ${K.labels[currentPlan.mode]}。沿用动作顺序和组次，重量按当前能力与恢复重新核对。</p><form id="favorite-form"><label class="field">收藏名称<input name="name" maxlength="60" required value="${esc(C.lifts.find(l=>l.id===lift).name+' · '+K.labels[currentPlan.mode])}"></label><button class="primary" type="submit">${icon('bookmark-plus')}收藏当前方案</button></form><div class="row"><h3>我的收藏</h3><div>${button(icon('chevron-left'),'routine-prev','icon-button','aria-label="上一个收藏"')}${button(icon('chevron-right'),'routine-next','icon-button','aria-label="下一个收藏"')}</div></div><div class="routine-carousel">${favorites.length?favorites.map(r=>`<article class="routine-item"><div><strong>${esc(r.name)}</strong><p>${r.exercises.map(e=>esc(C.byId(e.id).name)).join(' → ')}</p></div>${button('使用','use-favorite','outline',`data-id="${esc(r.id)}"`)}</article>`).join(''):'<p class="empty">还没有同类型收藏。</p>'}</div><h3>同类训练记录</h3>${past.map(h=>`<article class="routine-item"><span>${h.date} · ${h.sets.length} 组</span>${button('沿用动作','use-history','outline',`data-id="${esc(h.id)}"`)}</article>`).join('')||'<p class="empty">暂无同类记录。</p>'}`);
 }
 function useRoutine(r){routineState.routine=r;routineState.order=r.exercises.map(e=>e.id);routineState.removed=[];overrides={};addedExercises=[];planEdits={};dialog.close();render();toast('已套用动作顺序，并复核当天训练限制');}
 function decorateNumbers(root){
  root.querySelectorAll('input[type="number"]:not([data-stepped])').forEach(input=>{
-  if(input.disabled)return;input.dataset.stepped='true';
+  if(input.disabled||input.form?.id==='free-log-form')return;input.dataset.stepped='true';
   const id=input.dataset.plan||data.session?.sets[Number(input.dataset.set)]?.exercise||input.closest('[data-retro-exercise]')?.dataset.retroExercise||input.form?.dataset.id;
   if(input.dataset.field==='weight'||input.name==='weight'&&['direct-load-form','calibration-form'].includes(input.form?.id)){input.dataset.numberIncrement=R.increment(data.profile,C.byId(id)||{});input.step='any';}
   const shell=document.createElement('div');shell.className='number-control';input.before(shell);shell.append(input);

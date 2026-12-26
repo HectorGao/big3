@@ -160,3 +160,89 @@ dialog{border:1px solid var(--line);border-radius:8px;padding:24px;width:min(680
 .set-target details[open] {width: 100%;}
 .set-target summary {min-height: 44px; padding-block: 12px; color: var(--accent); cursor: pointer;}
 .set-target p {margin: 0 0 8px; overflow-wrap: anywhere;}
+
+/* The calendar and free log share the same numeric alignment on phones and desktop. */
+.journal,.free-dose,.saved-training {font-variant-numeric:tabular-nums}
+.journal {display:grid;grid-template-columns:minmax(300px, .95fr) minmax(310px, 1.3fr);gap:clamp(24px,4vw,64px);align-items:start}
+.journal section {min-width:0}
+.journal-period,.journal-summary {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center}
+.journal-period {gap:3px;padding:3px;background:#e9ece7;border-radius:7px}
+.journal-period button {background:transparent;font-size:14px;min-height:40px;padding:6px;border-radius:5px}
+.journal-period [aria-pressed=true] {background:#fff;box-shadow:0 1px 2px #14281c1a}
+.journal-nav,.journal-selection,.saved-training {display:flex;justify-content:space-between;align-items:center;gap:12px}
+.journal-nav {margin:12px 0 0;font-size:16px}
+.journal-nav button,.journal-entries .log-row .icon-button {height:44px;width:44px;justify-content:center;padding:0}
+.journal-summary {padding:18px 0 20px}
+.journal-summary strong {display:block;font-size:30px;line-height:1.15;font-weight:600}
+.journal-summary span,.journal-note,.journal-entries .log-row p {color:#637067;font-size:12px}
+.journal-summary>div+div {border-left:1px solid var(--line)}
+.journal-grid {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px 3px;text-align:center;border-top:1px solid var(--line);padding-top:12px}
+.journal-grid>span {font-size:12px;color:#637067}
+.journal-grid button.journal-day {position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:1px;min-height:48px;padding:5px 0 2px;font-size:14px;background:none;font-weight:500;line-height:1.4}
+.journal-grid button.journal-day:disabled {opacity:1;cursor:default;color:#59645b}
+.journal-grid button.journal-day.future {opacity:.45}
+.journal-grid button.journal-day.today>span::after {content:'';display:inline-block;width:5px;height:5px;border-radius:50%;background:#d7652d;position:absolute;top:5px;right:5px}
+.journal-grid button.journal-day.logged {background:#e3ebe1;color:#294c34;font-weight:650}
+.journal-grid button.journal-day[aria-pressed=true] {background:var(--green);color:white}
+.journal-day small {font-weight:500;font-size:11px;white-space:nowrap}
+.journal-entries .muscle-tags {gap:4px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.journal-entries .muscle-tags button {flex:1 0 auto;min-height:42px;background:transparent;padding:6px 9px;font-size:13px}
+.journal-entries .muscle-tags .selected {background:var(--mint);color:var(--green);font-weight:650}
+.journal-entries .log-row {padding:15px 0;gap:8px}
+.journal-entries .log-row .row {gap:2px;flex-shrink:0}
+.journal-entries .log-row p {margin-top:2px}
+.journal-entries .log-row>div:first-child button {min-height:34px;font-size:15px}
+.journal-selection {margin-top:12px}
+.journal-note {margin:16px 0}
+.saved-training {margin-bottom:24px;background:var(--mint);padding:16px}
+.saved-training h2 {font-size:17px}
+.saved-training p {font-size:13px}
+.saved-training button {flex-shrink:0}
+#free-log-form .field {margin:12px 0}
+#free-log-form .error:empty,.free-rows+[hidden] {display:none}
+#free-log-form button[type=submit] {width:100%;margin-top:14px}
+.recent-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:6px 0 14px}
+.recent-actions button {text-align:left;align-items:flex-start;flex-direction:column;gap:0;min-width:0;max-width:100%;overflow-wrap:anywhere;font-size:13px;padding:6px 12px}
+.recent-actions small {font-weight:400}
+.free-dose {display:grid;grid-template-columns:30px 1fr 1fr 42px;gap:8px;align-items:center;text-align:center;margin:6px 0}
+.free-dose input {min-width:0;width:100%;text-align:center;padding:8px 3px;min-height:44px;font-size:16px}
+.free-dose .icon-button {width:42px;height:44px;justify-content:center}
+#free-log-values [data-action=add-free-set] {width:100%;margin-top:4px}
+.timer .rest-actions {display:flex;gap:8px}
+.timer .rest-actions button {min-height:44px}
+@media(max-width:1050px){
+ .journal {grid-template-columns:1fr;gap:22px}
+ .journal-grid button.journal-day {min-height:44px}
+}
+@media(max-width:620px){
+ .timer {padding:8px 10px;gap:4px;flex-wrap:wrap}
+ .timer small {font-size:11px}
+ .timer strong {font-size:22px;line-height:1.2}
+ .timer .rest-actions {gap:4px}
+ .timer .rest-actions button {font-size:13px;padding:7px}
+ .journal-summary {padding:12px 0}
+ .journal-summary strong {font-size:26px}
+ .journal-entries .muscle-tags button {padding:6px;font-size:13px}
+ .journal-nav {margin-top:6px}
+ .journal-grid {padding-top:9px}
+ .journal {gap:14px}
+ .saved-training {padding:12px}
+}
+#backup-summary {font-size:13px;color:#48564e;margin:14px 0}
+.journal-entries .log-row {scroll-margin-bottom:95px}
+#history-edit-form>.section {padding:18px 0;margin:10px 0}
+#history-edit-form>.section .field {margin:6px 0}
+#history-edit-form>.section h3 {font-size:16px}
+#free-log-form .free-rows input {font-size:16px;font-weight:550}
+
+#free-current:not([hidden]) {display:flex;gap:12px;align-items:center;justify-content:space-between;border-block:1px solid var(--line);padding:6px 0;margin:12px 0}
+#free-current strong {font-size:18px}
+#free-current .link {min-height:44px;flex-shrink:0}
+#free-log-form [hidden] {display:none}
+/* Give the save action its own space even when the keyboard shortens the view. */
+#free-log-form {display:flex;flex-direction:column;max-height:calc(100dvh - 160px)}
+#free-log-form .free-log-body {overflow-y:auto;min-height:0;padding-inline:4px;margin-inline:-4px;scroll-padding-block:6px}
+#free-log-form button[type=submit] {flex-shrink:0}
+@media(max-width:700px){
+ #free-log-form {max-height:calc(100dvh - 130px)}
+}

@@ -1,13 +1,44 @@
 const C=require('../../lib/catalog');const P=require('../../lib/planner');
-Page({data:{history:[],lifts:[...C.lifts,{id:'free',name:'自由记录'}],filter:'all',total:0,workSets:0,error:'',detail:null,editing:false,today:P.dateKey(),flagOptions:['未记录','是','否']},onShow(){if(getApp().globalData.showFreeHistory){getApp().globalData.showFreeHistory=false;this.setData({filter:'free',detail:null});}this.refresh();},
- refresh(){try{const data=getApp().store.load();const history=data.history.filter(r=>this.data.filter==='all'||r.lift===this.data.filter).map(r=>({...r,name:P.recordName(r),label:P.modes[r.mode],count:r.sets.filter(s=>s.done&&!s.warmup&&!s.calibration&&s.success!==false&&s.quality!==false).length}));this.setData({history,total:data.history.length,workSets:history.reduce((sum,r)=>sum+r.count,0),error:''});}catch(e){this.setData({error:e.message});}},
- filter(e){this.setData({filter:e.currentTarget.dataset.id});this.refresh();},
+const K=require('../../lib/coach');
+Page({
+ data:{history:[],lifts:[...C.lifts,{id:'free',name:'自由记录'}],filter:'all',
+  total:0,workSets:0,error:'',detail:null,editing:false,today:P.dateKey(),flagOptions:['未记录','是','否'],
+  weekdays:['一','二','三','四','五','六','日'],period:'month',anchor:'',day:'',limit:30,report:null},
+ onShow(){
+  const saved=getApp().globalData.showFreeHistory;
+  if(saved){
+   getApp().globalData.showFreeHistory=null;
+   this.setData({period:'month',anchor:saved,day:'',filter:'free',detail:null,limit:30});
+  }
+  this.refresh();
+ },
+ refresh(){
+  try{
+   const data=getApp().store.load(),{period,anchor,filter,day,limit}=this.data;
+   const {entries,...report}=K.journal(data.history,{period,anchor:anchor||P.dateKey(),filter,day,limit});
+   this.setData({report,history:entries,total:data.history.length,workSets:report.workSets,day:report.selected,today:P.dateKey(),error:''});
+  }catch(error){this.setData({error:error.message});}
+ },
+ resetRange(){this.setData({filter:'all',period:'all',anchor:'',day:'',limit:30});this.refresh();},
+ range(e){this.setData({period:e.currentTarget.dataset.period,anchor:'',day:'',limit:30});this.refresh();},
+ shift(e){const anchor=e.currentTarget.dataset.date;if(anchor){this.setData({anchor,day:'',limit:30});this.refresh();}},
+ selectDay(e){
+  const date=e.currentTarget.dataset.date;
+  this.setData({day:date===this.data.day?'':date,limit:30});this.refresh();
+  if(this.data.day&&wx.pageScrollTo)wx.pageScrollTo({selector:'#selected-date',duration:180});
+ },
+ more(){this.setData({limit:this.data.limit+30});this.refresh();},
+ filter(e){this.setData({filter:e.currentTarget.dataset.id,day:'',limit:30});this.refresh();},
+ freeLog(){
+  getApp().globalData.logDate=this.data.day||this.data.today;
+  wx.navigateTo({url:'/pages/free-log/free-log'});
+ },
  detail(e){
   try{
    const record=getApp().store.load().history.find(r=>r.id===e.currentTarget.dataset.id);
    if(!record)throw Error('这条记录已经删除');
    this.recordSnapshot=record;
-   const sets=record.sets.map((s,i)=>{const ex=C.byId(s.exercise);return {...s,displayKey:i,name:ex.name,index:s.index||i+1,unit:s.unit||ex.unit,weightUnit:s.weightUnit||ex.weightUnit,qualityIndex:s.quality==null?0:s.quality?1:2,successIndex:s.success==null?0:s.success?1:2};});
+   const sets=record.sets.map((s,i)=>{const ex=C.byId(s.exercise);return {...s,displayKey:i,name:ex.name,actual:P.actualSetText(s),index:s.index||i+1,unit:s.unit||ex.unit,weightUnit:s.weightUnit||ex.weightUnit,qualityIndex:s.quality==null?0:s.quality?1:2,successIndex:s.success==null?0:s.success?1:2};});
    this.setData({detail:{...record,name:P.recordName(record),sets},editing:false,error:''});
   }catch(err){this.setData({error:err.message});}
  },
@@ -32,7 +63,7 @@ Page({data:{history:[],lifts:[...C.lifts,{id:'free',name:'自由记录'}],filter
     return update;
    });
    getApp().store.correctRecord(this.recordSnapshot,{date,sets:updates});
-   this.close();this.refresh();wx.showToast({title:'训练记录已更正'});
+   this.setData({anchor:date,day:''});this.close();this.refresh();wx.showToast({title:'训练记录已更正'});
   }catch(err){this.setData({error:err.message});}
  },
  remove(){

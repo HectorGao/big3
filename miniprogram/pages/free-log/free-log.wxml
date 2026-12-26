@@ -1,14 +1,41 @@
 <view class="page">
-  <view class="title">直接记一组</view>
+  <view class="title">快速记录</view>
   <view class="field"><view class="label">实际日期</view><picker mode="date" end="{{today}}" value="{{date}}" data-field="date" bindchange="field"><view class="choice">{{date}} ▾</view></picker></view>
-  <view class="field"><view class="label">查找动作</view><input type="text" placeholder="中文、英文或别名" bindinput="search" aria-label="查找动作"/></view>
-  <view class="field"><view class="label">动作</view><picker range="{{options}}" range-key="name" value="{{index}}" bindchange="pick"><view class="choice">{{options[index].name}} ▾</view></picker></view>
-  <view wx:if="{{exercise}}">
-    <view class="field" wx:if="{{exercise.loadConvention!=='bodyweight'}}"><view class="label">{{exercise.weightUnit}}</view><input type="digit" value="{{weight}}" data-field="weight" bindinput="field" aria-label="{{exercise.weightUnit}}"/></view>
-    <view wx:else class="field">负荷 · 自重</view>
-    <view class="field"><view class="label">{{exercise.unit==='秒'?'保持秒数':'实际完成（'+exercise.unit+'）'}}</view><input type="number" value="{{reps}}" data-field="reps" bindinput="field" aria-label="实际完成量"/></view>
-    <view class="field" wx:if="{{exercise.loadConvention==='machine-stack' || exercise.loadConvention==='assistance'}}"><view class="label">设备名称（可选）</view><input value="{{machineId}}" maxlength="80" data-field="machineId" bindinput="field" placeholder="例如：健身房 A · 腿举机"/></view>
+  <view wx:if="{{exercise}}" class="row current">
+    <view class="exercise-name">{{exercise.name}}</view>
+    <button class="small link" bindtap="togglePicker">{{choosing?'收起选择':'更换动作'}}</button>
   </view>
+  <block wx:if="{{!exercise || choosing}}">
+  <view wx:if="{{recent.length}}" class="field">
+    <view class="label">最近练过</view>
+    <view class="recent-list">
+      <button wx:for="{{recent}}" wx:key="index" data-index="{{index}}" bindtap="useRecent">
+        <view>{{item.name}}</view><view wx:if="{{item.dose}}" class="muted">{{item.dose}}</view><view wx:if="{{item.machineId}}" class="muted">{{item.machineId}}</view>
+      </button>
+    </view>
+  </view>
+  <view class="field"><view class="label">查找动作</view><input type="text" value="{{query}}" placeholder="中文、英文或别名" bindinput="search" aria-label="查找动作"/></view>
+  <view class="field"><view class="label">动作</view><picker range="{{options}}" range-key="name" value="{{index}}" bindchange="pick"><view class="choice">{{options[index].name}} ▾</view></picker></view>
+  </block>
+  <block wx:if="{{exercise}}">
+    <view class="field" wx:if="{{exercise.loadConvention==='machine-stack' || exercise.loadConvention==='assistance'}}"><view class="label">设备名称（可选）</view><input value="{{machineId}}" maxlength="80" data-field="machineId" bindinput="field" placeholder="例如 健身房 A · 腿举机"/></view>
+    <view wx:if="{{source}}" class="muted">{{source}}</view>
+    <view class="dose muted"><text>组</text><text>{{exercise.loadConvention==='bodyweight'?'负荷':exercise.weightUnit}}</text><text>{{exercise.unit}}</text></view>
+    <view class="dose">
+      <text>1</text>
+      <input wx:if="{{exercise.loadConvention!=='bodyweight'}}" type="digit" value="{{weight}}" data-field="weight" bindinput="field" aria-label="第 1 组{{exercise.weightUnit}}"/>
+      <text wx:else>自重</text>
+      <input type="number" value="{{reps}}" data-field="reps" bindinput="field" aria-label="第 1 组{{exercise.unit}}"/>
+    </view>
+    <view class="dose" wx:for="{{more}}" wx:key="index">
+      <text>{{index+2}}</text>
+      <input wx:if="{{exercise.loadConvention!=='bodyweight'}}" type="digit" value="{{item.weight}}" data-index="{{index}}" data-field="weight" bindinput="field" aria-label="第 {{index+2}} 组{{exercise.weightUnit}}"/>
+      <text wx:else>自重</text>
+      <input type="number" value="{{item.reps}}" data-index="{{index}}" data-field="reps" bindinput="field" aria-label="第 {{index+2}} 组{{exercise.unit}}"/>
+      <button class="small link" data-index="{{index}}" bindtap="removeSet" aria-label="移除第 {{index+2}} 组">移除</button>
+    </view>
+    <button class="copy" wx:if="{{more.length+1<limit}}" bindtap="addSet">＋ 复制上一组</button>
+  </block>
   <view wx:if="{{error}}" class="error">{{error}}</view>
-  <button class="primary" disabled="{{!exercise || saving}}" bindtap="save">保存实际组</button>
+  <button class="primary space" disabled="{{!exercise || saving}}" bindtap="save">{{more.length?'保存 '+(more.length+1)+' 组':'保存 1 组'}}</button>
 </view>

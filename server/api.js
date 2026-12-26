@@ -70,7 +70,7 @@ function createApi({dbPath,origin,production=process.env.NODE_ENV==='production'
     throttle('auth:'+req.socket.remoteAddress);const input=await body(req),{username,password}=credentials(input);
     if(route.endsWith('/login')){const u=db.prepare('SELECT * FROM users WHERE username=?').get(username);if(!await match(password,u?.password)||!u||production&&u.is_demo)throw fail(401,'用户名或密码不正确');newSession(u,res);return true;}
     if(input.privacyAccepted!==true)throw fail(400,'请确认档案与管理员访问说明');
-    const u=await createUser(input,route.endsWith('/setup'),Number(req.headers['x-big3-data-version'])>=Store.VERSION?Store.VERSION:4);
+    const u=await createUser(input,route.endsWith('/setup'),Math.min(Store.VERSION,Math.max(4,Number.parseInt(req.headers['x-big3-data-version'],10)||4)));
     newSession(u,res);return true;
    }
    if(!user)throw fail(401,'请先登录');

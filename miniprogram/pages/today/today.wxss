@@ -24,7 +24,8 @@
 .fold-actions button { min-width: 104rpx; }
 .plan-fold-summary { display: flex; flex-wrap: wrap; gap: 10rpx 20rpx; margin-top: 10rpx; font-size: 26rpx; }
 .plan-fold-summary text:first-child { font-weight: 600; }
-.timer { margin: 20rpx 0; padding: 20rpx; background: #e4ebe3; }
+.timer { position:sticky; top:0; z-index:3; gap:8rpx; margin:20rpx 0; padding:16rpx; background:#e4ebe3; }
+.timer .small { padding:14rpx; font-variant-numeric:tabular-nums; }
 .timer .metric { color: #245642; }
 .session-head { flex-wrap: wrap; }
 .session-head .section-title { margin: 0; }

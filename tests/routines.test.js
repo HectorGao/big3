@@ -4,9 +4,9 @@ const today=P.dateKey(),profile={age:30,weight:80,experience:'trained',goal:'str
 const base=()=>({...Store.empty(),profile:structuredClone(profile)});
 function setup(){const memory={};let fail=false;const store=Store.createStore({getStorageSync:k=>memory[k],setStorageSync:(k,v)=>{if(fail&&k===Store.KEY)throw Error('quota');memory[k]=v;}});store.save(base());return {store,memory,fail:()=>{fail=true;}};}
 const plan=(d,date=today,fatigue=1)=>K.prescription(d,'squat',date,{fatigue,pain:false},{mode:'volume'});
-test('v3 migration backs up before a v4 write and never invents routines or feedback',()=>{
+test('v3 migration backs up before the first upgraded write and never invents routines or feedback',()=>{
  const {store,memory}=setup(),old={...base(),version:3};delete old.favorites;delete old.retroDraft;memory[Store.KEY]=JSON.stringify(old);
- const migrated=store.load();assert.equal(migrated.version,5);assert.deepEqual(migrated.favorites,[]);assert.deepEqual(migrated.feedback,old.feedback);store.save(migrated);assert.equal(memory[Store.KEY+'-v3-backup'],JSON.stringify(old));
+ const migrated=store.load();assert.equal(migrated.version,Store.VERSION);assert.deepEqual(migrated.favorites,[]);assert.deepEqual(migrated.feedback,old.feedback);store.save(migrated);assert.equal(memory[Store.KEY+'-v3-backup'],JSON.stringify(old));
 });
 test('favorites persist exact order and user doses without becoming actual history',()=>{
  const {store}=setup(),d=store.load(),p=plan(d);p.exercises.reverse();p.exercises[0].sets=3;

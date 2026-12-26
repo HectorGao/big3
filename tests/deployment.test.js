@@ -74,3 +74,22 @@ test('backup audit failure does not return an archive or mark backup successful'
  assert.equal((await call(admin,'admin/backup','POST',{})).status,500);
  assert.equal((await call(admin,'admin/users')).data.lastBackup,null);assert.equal(db.prepare('SELECT COUNT(*) n FROM states').get().n,1);db.close();
 });
+
+test('v5 registration stays readable and a v6 batch upgrade prevents even a current-revision downgrade',async t=>{
+ const {call}=await fixture(t),admin={},client={},fresh={};
+ assert.equal((await call(admin,'auth/setup','POST',creds('owner'))).status,200);
+ assert.equal((await call(client,'auth/register','POST',creds('oldapp'),{'X-Big3-Data-Version':'5'})).status,200);
+ assert.equal((await call(fresh,'auth/register','POST',creds('newapp'),{'X-Big3-Data-Version':String(Store.VERSION)})).status,200);
+ assert.equal((await call(fresh,'state')).data.data.version,Store.VERSION);
+ const {revision,data}= (await call(client,'state')).data;
+ assert.equal(data.version,5);
+ const cache=new Map([[Store.KEY,JSON.stringify(data)]]);
+ const store=Store.createStore({getStorageSync:k=>cache.get(k),setStorageSync:(k,v)=>cache.set(k,v)});
+ store.logFreeSet({date:P.dateKey(),exercise:'bench',sets:[{weight:60,reps:8},{weight:62.5,reps:6}]});
+ const upgraded=store.load();
+ const fake={...upgraded,version:5};
+ assert.equal((await call(client,'state','PUT',{revision,data:fake})).status,400);
+ const saved=await call(client,'state','PUT',{revision,data:upgraded});assert.equal(saved.status,200);
+ assert.equal((await call(client,'state','PUT',{revision:saved.data.revision,data})).status,409);
+ assert.deepEqual((await call(client,'state')).data.data,upgraded);
+});

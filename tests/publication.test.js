@@ -6,7 +6,7 @@ test('static build rejects an unsafe public path before writing output',()=>{
  assert.equal(result.status,1);assert.match(result.stderr,/BIG3_BASE_PATH must be an absolute directory path/);
 });
 test('publication check rejects credential patterns and private paths without printing values',()=>{
- for(const file of ['runtime/state.json','backups/data.json','research-data/dataset.json','account.sqlite','test.sqlite.demo-credentials-1.json','.env','secrets.pem'])assert.ok(inspect(file,'').length,file);
+ for(const file of ['runtime/state.json','backups/data.json','research-data/dataset.json','account.sqlite','test.sqlite.demo-credentials-1.json','.env','secrets.pem','upload.p12','upload.jks','app.keystore','debug.apk','app.aab'])assert.ok(inspect(file,'').length,file);
  for(const content of ['ghp_'+crypto.randomBytes(30).toString('hex'),'-----BEGIN '+'PRIVATE KEY-----','Demo'+'Train!'+String(2026)])assert.ok(inspect('source.js',content).length);
  assert.deepEqual(inspect('server/api.js','const password=process.env.PASSWORD;'),[]);assert.deepEqual(inspect('.env.example','PORT=4173'),[]);
 });

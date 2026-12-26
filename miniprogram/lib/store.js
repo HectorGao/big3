@@ -1,6 +1,6 @@
 (function () {
   const P=typeof module!=='undefined'?require('./planner'):globalThis.MusclePlanner;
-  const KEY='three-lift-v1',VERSION=5;
+  const KEY='three-lift-v1',VERSION=6;
   const C=typeof module!=='undefined'?require('./catalog'):globalThis.MuscleCatalog;
   const S=typeof module!=='undefined'?require('./science'):globalThis.MuscleScience;
   const R=typeof module!=='undefined'?require('./routines'):globalThis.MuscleRoutines;
@@ -9,7 +9,7 @@
     const data={...empty(),...d,version:VERSION,calibrations:d.calibrations||[],favorites:d.favorites||[],retroDraft:d.retroDraft||null};
     if(data.profile){
       const cached=[...Object.values(data.profile.pb),...Object.values(data.profile.estimatedPB||{})].filter(pb=>pb.source==='training-single'||pb.source==='training-estimate');
-      if(d.version<VERSION||cached.some(pb=>!data.history.some(record=>record.id===pb.recordId)))rebuildBests(data,K.manualPB(data),false);
+      if(d.version<5||cached.some(pb=>!data.history.some(record=>record.id===pb.recordId)))rebuildBests(data,K.manualPB(data),false);
     }
     return data;
   }
@@ -39,6 +39,7 @@
       for(const [lift,pb] of Object.entries(data.profile.estimatedPB||{}))if(!C.lifts.some(l=>l.id===lift)||!pb||!P.validDate(pb.date)||pb.date>P.dateKey()||!Number.isFinite(pb.weight)||pb.weight<=0||pb.weight>600||!Number.isInteger(pb.reps)||pb.reps<2||pb.reps>10||!Number.isInteger(pb.rir)||pb.rir<0||pb.rir>2)throw Error('估算成绩无效');
     }
     if(data.history.some(r=>P.validateRecord(r))) throw new Error('备份中存在无效训练记录');
+    if(data.version<6&&data.history.some(r=>r.mode==='free'&&r.sets.length>1))throw Error('多组自由记录需要 v6 或更新的档案格式');
     if(new Set(data.history.map(r=>r.id)).size!==data.history.length) throw new Error('备份包含重复记录');
     if(data.session!==null && data.session!==undefined) {
       const s=data.session;
@@ -115,6 +116,17 @@
     const backup=KEY+(prior.version===1?'-migration-backup':'-v'+prior.version+'-backup');
     if(!driver.getStorageSync(backup))driver.setStorageSync(backup,typeof old==='string'?old:JSON.stringify(old));
   }
+  function parseBackup(raw){
+    if(typeof raw!=='string'||raw.length>5e6)throw Error('备份应为不超过 5 MB 的 JSON 文件');
+    let parsed;
+    try{parsed=JSON.parse(raw);}catch{throw Error('备份不是有效的 JSON，请检查内容是否完整。');}
+    return validate(parsed);
+  }
+  function backupInfo(raw){
+    const parsed=parseBackup(raw);
+    const latest=parsed.history.reduce((date,r)=>r.date>date?r.date:date,'');
+    return {records:parsed.history.length,latest,draft:!!(parsed.session||parsed.retroDraft)};
+  }
   function createStore(driver) {
     return {
       load(){const raw=driver.getStorageSync(KEY);if(raw===''||raw===undefined||raw===null)return empty();try{const d=validate(typeof raw==='string'?JSON.parse(raw):raw);return migrate(d);}catch(e){throw new Error('本地数据无法读取，请先导出原始备份，未覆盖原数据。'+e.message);}},
@@ -126,7 +138,7 @@
         return next;
       },
       exportRaw(){const raw=driver.getStorageSync(KEY);return typeof raw==='string'?raw:JSON.stringify(raw||empty(),null,2);},
-      importRaw(raw){if(typeof raw!=='string'||raw.length>5e6)throw new Error('备份应为不超过 5 MB 的 JSON 文件');const parsed=validate(JSON.parse(raw));const data=migrate(parsed);const previous=driver.getStorageSync(KEY);if(previous)driver.setStorageSync(KEY+'-import-backup',typeof previous==='string'?previous:JSON.stringify(previous));this.save(data);return data;},
+      importRaw(raw){const data=migrate(parseBackup(raw));const previous=driver.getStorageSync(KEY);if(previous)driver.setStorageSync(KEY+'-import-backup',typeof previous==='string'?previous:JSON.stringify(previous));this.save(data);return data;},
       availableTime(date,minutes){
         if(!P.validDate(date)||!K.timeBudgets.includes(minutes))throw Error('每日可用时间无效');
         const d=this.load();
@@ -183,16 +195,18 @@
         if(!Array.isArray(values)||values.some(v=>!C.equipment.slice(1).includes(v)))throw Error('动作类型无效');
         d.profile.equipment=[...new Set(values)];this.save(d);return d;
       },
-      logFreeSet({date,exercise,weight,reps,machineId}){
+      logFreeSet({date,exercise,weight,reps,machineId,sets=[{weight,reps}]}){
         const ex=C.byId(exercise);
         if(!ex)throw Error('请选择要记录的动作');
-        const row={key:'set-1',index:1,exercise,name:ex.name,weight,reps,unit:ex.unit,weightUnit:ex.weightUnit,
+        if(!Array.isArray(sets)||!sets.length||sets.length>P.freeSetLimit)throw Error('每次可保存 1–'+P.freeSetLimit+' 个实际组');
+        const common={exercise,name:ex.name,unit:ex.unit,weightUnit:ex.weightUnit,
           loadConvention:ex.loadConvention,entryMode:'free',done:true,rir:null};
-        if(['machine-stack','assistance'].includes(ex.loadConvention))row.machineId=String(machineId||'').trim()||null;
+        if(['machine-stack','assistance'].includes(ex.loadConvention))common.machineId=String(machineId||'').trim()||null;
         const record={id:'free:'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10),
-          date,lift:'free',mode:'free',completed:false,rpe:null,sets:[row]};
+          date,lift:'free',mode:'free',completed:false,rpe:null,
+          sets:sets.map((row,i)=>({...common,key:'set-'+(i+1),index:i+1,weight:row?.weight,reps:row?.reps}))};
         const error=P.validateRecord(record);if(error)throw Error(error);
-        row.weight=Number(weight);row.reps=Number(reps);
+        for(const row of record.sets){row.weight=Number(row.weight);row.reps=Number(row.reps);}
         const data=this.load();data.history.unshift(record);this.save(data);return record;
       },
       updateSession(session){const data=this.load();if(!data.session||data.session.id!==session.id)throw new Error('当前训练已经变化，请刷新后重试');data.session=session;this.save(data);return session;},
@@ -266,6 +280,10 @@
         record.sessionCompleted=session.sets.every(s=>s.done&&s.success!==false&&s.quality!==false&&Number(s.reps)>=Number(s.targetReps||s.reps));
         record.skippedSets=session.sets.filter(s=>s.skipped).map(s=>({key:s.key,exercise:s.exercise,index:s.index,targetWeight:s.targetWeight,targetReps:s.targetReps,reason:s.skipReason}));
         record.plannedSetCount=session.sets.length;
+        const elapsed=Date.now()-session.startedAt;
+        if(!retrospective&&Number.isSafeInteger(session.startedAt)&&elapsed>=0&&elapsed<86400000){
+          record.elapsedSeconds=Math.floor(elapsed/1000);
+        }
         record.plannedMainSetCount=session.sets.filter(row=>row.exercise===session.lift).length;
         if(data.profile)data.profile.manualPB=K.manualPB(data);
         record.pbUpdates=data.profile?applyBests(data.profile,record):[];
@@ -273,5 +291,5 @@
       }
     };
   }
-  const api={KEY,VERSION,empty,validate,createStore,backupBeforeUpgrade};if(typeof module!=='undefined')module.exports=api;else globalThis.MuscleStore=api;
+  const api={KEY,VERSION,empty,validate,backupInfo,createStore,backupBeforeUpgrade};if(typeof module!=='undefined')module.exports=api;else globalThis.MuscleStore=api;
 })();

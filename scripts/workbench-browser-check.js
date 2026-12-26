@@ -22,12 +22,21 @@ const ready=new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Err
   assert.deepEqual(await p.evaluate(()=>data.session.sets.map(s=>[s.targetWeight,s.targetReps])),oldTargets);
   const legIndex=await p.evaluate(()=>data.session.sets.findIndex(s=>s.exercise==='legpress'));
   await p.locator('[data-action="toggle-set"][data-index="'+legIndex+'"]').click();
+  const deadline=await p.evaluate(()=>data.session.deadline);
+  await p.locator('[data-action="adjust-rest"][data-seconds="15"]').click();
+  assert.equal(await p.evaluate(()=>store.load().session.deadline),deadline+15000);
+  await p.locator('[data-action="adjust-rest"][data-seconds="-15"]').click();
+  assert.equal(await p.evaluate(()=>store.load().session.deadline),deadline);
+  assert.equal(await p.locator('#timer').evaluate(el=>el.scrollWidth>el.clientWidth+1),false);
   await p.locator('[data-action="skip-set"][data-index="0"]').click();assert.equal(await p.locator('[data-set="0"][data-field="weight"]').isDisabled(),true);
   await p.locator('[data-action="undo-set"][data-index="0"]').click();assert.equal(await p.locator('[data-set="0"][data-field="weight"]').isDisabled(),false);
   await p.locator('[data-action="skip-set"][data-index="0"]').click();await p.evaluate(()=>window.scrollTo(0,0));
   await p.screenshot({path:path.join(root,'playwright-report/workbench-'+width+'.png')});assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   await p.locator('[data-workout-exercise="legpress"] [data-action="detail"]').last().click();await p.waitForFunction(()=>document.querySelector('#teaching-image')?.naturalWidth>0);await p.locator('[data-action="close"]').click();
-  await p.locator('[data-action="finish"]').click();const saved=await p.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);assert.equal(saved.history.length,1);assert.equal(saved.history[0].sets.length,1);assert.equal(saved.history[0].skippedSets.length,1);assert.equal(saved.history[0].sets[0].weight,80);assert.deepEqual(errors,[]);await p.close();
+  await p.locator('[data-action="finish"]').click();const saved=await p.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);assert.equal(saved.history.length,1);assert.equal(saved.history[0].sets.length,1);assert.equal(saved.history[0].skippedSets.length,1);assert.equal(saved.history[0].sets[0].weight,80);
+  assert.ok(Number.isInteger(saved.history[0].elapsedSeconds));
+  assert.match(await p.locator('.saved-training').innerText(),/1 个有效组/);
+  assert.deepEqual(errors,[]);await p.close();
   console.log('PASS '+width+'px: muscle/equipment picker, manual load, frozen targets, illustration, skip, partial save, overflow');
  }
  const ctxA=await browser.newContext({viewport:{width:1280,height:900}}),ctxB=await browser.newContext({viewport:{width:390,height:900}}),ctxC=await browser.newContext({viewport:{width:360,height:900}});

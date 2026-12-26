@@ -7,9 +7,9 @@ const {createRequire}=require('node:module');
 const P=require('../miniprogram/lib/planner');
 const S=require('../miniprogram/lib/store');
 const root=path.resolve(__dirname,'../miniprogram');
-function page(name,app){
+function page(name,app,wxOverrides={}){
  const file=path.join(root,'pages',name,name+'.js');let definition;
- const wx={showToast(){},switchTab(){},navigateTo(){},showModal({success}){success({confirm:true});},showActionSheet({success}){success({tapIndex:0});}};
+ const wx={showToast(){},switchTab(){},navigateTo(){},showModal({success}){success?.({confirm:true});},showActionSheet({success}){success({tapIndex:0});},...wxOverrides};
  vm.runInNewContext(fs.readFileSync(file,'utf8'),{Page:d=>{definition=d;},getApp:()=>app,wx,require:createRequire(file),setInterval,clearInterval,Date,console});
  const instance={...definition,data:JSON.parse(JSON.stringify(definition.data))};
  instance.setData=function(values){for(const [key,value] of Object.entries(values)){const keys=key.replace(/\[(\d+)\]/g,'.$1').split('.');let target=this.data;for(const part of keys.slice(0,-1))target=target[part];target[keys.at(-1)]=value;}};
@@ -197,4 +197,67 @@ test('native session opens recent actual sets for its machine without modifying 
  today.openPrevious({currentTarget:{dataset:{index}}});assert.equal(today.data.previousDetail.records[0].reserve,'实际余力 — / 2 次');
  today.closePrevious();assert.equal(today.data.previousDetail,null);
  today.browsePlan();today.resume();assert.equal(app.store.exportRaw(),snapshot);
+});
+
+test('native quick entry copies a row, invalidates old equipment loads, drills into dates and corrects one row',()=>{
+ const app=setup(),day=P.dateKey(),first=app.store.logFreeSet({date:day,exercise:'legpress',machineId:'A',weight:60,reps:10});
+ const tap=dataset=>({currentTarget:{dataset}}),field=(name,value,index)=>({...tap({field:name,index}),detail:{value}});
+ let protectedInput=false;
+ const form=page('free-log',app,{enableAlertBeforeUnload:()=>{protectedInput=true;},disableAlertBeforeUnload:()=>{protectedInput=false;}});
+ form.onLoad();form.useRecent(tap({index:0}));assert.equal(form.data.weight,60);assert.equal(protectedInput,true);form.addSet();
+ form.field(field('machineId','B'));assert.equal(form.data.weight,'');assert.equal(form.data.more[0].weight,'');
+ form.field(field('weight','45'));form.save();assert.equal(app.store.load().history.length,1);
+ form.field(field('weight','50',0));form.field(field('reps','9',0));form.addSet();form.addSet();
+ form.removeSet(tap({index:2}));form.save();assert.equal(protectedInput,false);
+ const d=app.store.load();
+ assert.deepEqual(d.history[0].sets.map(r=>[r.machineId,r.weight,r.reps]),[['B',45,10],['B',50,9],['B',50,9]]);
+ assert.deepEqual(d.history[1],first);
+ const history=page('history',app);history.onShow();assert.equal(history.data.report.workSets,4);
+ history.range(tap({period:'week'}));history.selectDay(tap({date:day}));
+ assert.equal(history.data.report.dates.length,7);assert.equal(history.data.day,day);assert.equal(history.data.history.length,2);
+ history.detail(tap({id:d.history[0].id}));assert.match(history.data.detail.sets[1].actual,/50 kg × 9 次/);
+ history.edit();history.editSet({...tap({index:1,field:'reps'}),detail:{value:8}});history.saveEdit();
+ assert.equal(history.data.history[0].dose,'27 次');
+ history.filter(tap({id:'bench'}));assert.equal(history.data.report.days,0);history.resetRange();
+ assert.equal(history.data.history.length,2);assert.equal(history.data.report.days,1);
+});
+
+test('native favorites recheck the plan, resume the same draft, move rest deadlines and show a summary',()=>{
+ const app=setup(),modals=[],tap=dataset=>({currentTarget:{dataset}});
+ const profile={age:30,weight:75,experience:'trained',goal:'strength',days:[0,1,2,3,4,5,6],increment:2.5,pb:{squat:{weight:100,reps:1,date:P.dateKey()}}};
+ app.store.save({...S.empty(),profile});
+ const today=page('today',app,{showModal(opts){modals.push(opts);opts.success?.({confirm:true});}});
+ today.chooseMode({detail:{value:2}});today.routines();today.routineName({detail:{value:'周末深蹲'}});today.saveRoutine();
+ const saved=app.store.load().favorites[0];
+ assert.equal(saved.name,'周末深蹲');
+ today.chooseMode({detail:{value:3}});today.routines();assert.equal(today.data.library.saved.length,0);today.closeRoutines();
+ today.chooseMode({detail:{value:2}});today.routines();today.useRoutine(tap({id:saved.id}));
+ assert.equal(today.data.plan.routineName,saved.name);assert.equal(today.data.library,null);
+ today.start();today.toggleSet(tap({index:0}));
+ const live=app.store.load().session;assert.ok(live.deadline>Date.now());
+ today.adjustTimer(tap({seconds:15}));assert.equal(app.store.load().session.deadline,live.deadline+15000);
+ today.adjustTimer(tap({seconds:-15}));assert.deepEqual(app.store.load().session,live);
+ today.browsePlan();const overview=page('overview',app);overview.onShow();assert.equal(overview.data.live.done,1);
+ overview.resume();today.onShow();today.onHide();assert.equal(today.data.showSession,true);assert.equal(today.data.session.id,live.id);
+ today.finish();assert.equal(app.store.load().session,null);assert.equal(today.data.error,'');
+ assert.equal(modals.at(-1).title,'训练已保存');assert.match(modals.at(-1).content,/1 个有效工作组/);
+ assert.ok(Number.isInteger(app.store.load().history[0].elapsedSeconds));
+ today.chooseMode({detail:{value:2}});today.routines();today.removeRoutine(tap({id:saved.id}));
+ assert.equal(app.store.load().favorites.length,0);assert.equal(app.store.load().history.length,1);
+});
+
+test('native file transfer validates before confirmation, cancellation preserves records, and export is explicitly requested',()=>{
+ const app=setup(),source=setup(),files=new Map(),date=P.dateKey();let confirm=false,shared=null;
+ source.store.logFreeSet({date,exercise:'plank',weight:0,reps:45});
+ app.store.logFreeSet({date,exercise:'bench',weight:60,reps:8});const prior=app.store.exportRaw();
+ const profile=page('profile',app,{
+  env:{USER_DATA_PATH:'wxfile://usr'},getFileSystemManager:()=>({writeFileSync:(file,raw)=>files.set(file,raw),readFileSync:file=>files.get(file)}),
+  shareFileMessage:o=>{shared=o.filePath;},chooseMessageFile:o=>o.success({tempFiles:[{size:450,path:'incoming'}]}),
+  showModal:o=>o.success({confirm})
+ });
+ profile.onShow();profile.export();assert.equal(shared,null);profile.shareBackup();assert.equal(files.get(shared),prior);
+ profile.backupPanel();files.set('incoming','truncated');profile.chooseBackup();assert.match(profile.data.backupError,/JSON/);
+ assert.equal(app.store.exportRaw(),prior);files.set('incoming',source.store.exportRaw());profile.chooseBackup();
+ assert.equal(profile.data.backupInfo.records,1);profile.import();assert.equal(app.store.exportRaw(),prior);
+ confirm=true;profile.import();assert.deepEqual(app.store.load(),source.store.load());assert.equal(profile.data.showBackup,false);
 });

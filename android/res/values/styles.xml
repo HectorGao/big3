@@ -1,0 +1,10 @@
+<resources>
+    <style name="IronTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#F6F6F0</item>
+        <item name="android:statusBarColor">#F6F6F0</item>
+        <item name="android:navigationBarColor">#F6F6F0</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:colorAccent">#3F5C49</item>
+    </style>
+</resources>
