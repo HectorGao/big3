@@ -5,7 +5,7 @@ const options=[placeholder,...C.exercises.map(({id,name})=>({id,name}))];
 Page({
  data:{options,index:0,exercise:null,date:'',today:'',query:'',weight:'',reps:'',machineId:'',
   more:[],recent:[],limit:P.freeSetLimit,source:'',error:'',saving:false},
- onLoad(){
+ onLoad(){getApp().title?.('快速记录');
   const today=P.dateKey(),chosen=getApp().globalData.logDate;
   const date=P.validDate(chosen)&&chosen<=today?chosen:today;
   getApp().globalData.logDate=null;

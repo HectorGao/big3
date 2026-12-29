@@ -21,7 +21,7 @@ function favoriteDialog(){
 function useRoutine(r){routineState.routine=r;routineState.order=r.exercises.map(e=>e.id);routineState.removed=[];overrides={};addedExercises=[];planEdits={};dialog.close();render();toast('已套用动作顺序，并复核当天训练限制');}
 function decorateNumbers(root){
  root.querySelectorAll('input[type="number"]:not([data-stepped])').forEach(input=>{
-  if(input.disabled||input.form?.id==='free-log-form')return;input.dataset.stepped='true';
+  if(input.disabled||input.dataset.current||input.form?.id==='free-log-form')return;input.dataset.stepped='true';
   const id=input.dataset.plan||data.session?.sets[Number(input.dataset.set)]?.exercise||input.closest('[data-retro-exercise]')?.dataset.retroExercise||input.form?.dataset.id;
   if(input.dataset.field==='weight'||input.name==='weight'&&['direct-load-form','calibration-form'].includes(input.form?.id)){input.dataset.numberIncrement=R.increment(data.profile,C.byId(id)||{});input.step='any';}
   const shell=document.createElement('div');shell.className='number-control';input.before(shell);shell.append(input);

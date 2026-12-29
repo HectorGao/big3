@@ -3,8 +3,9 @@ const root=path.resolve(__dirname,'..'),out=path.join(root,'dist');
 const basePath=process.env.BIG3_BASE_PATH||'/';
 if(!/^\/(?:[A-Za-z0-9_-]+\/)*$/.test(basePath))throw Error('BIG3_BASE_PATH must be an absolute directory path, such as / or /big3/');
 const M=require('../miniprogram/lib/media-manifest'),Release=require('../miniprogram/lib/release');
-const files=['preview/index.html','preview/figures.html','preview/app.js','preview/coach-ui.js','preview/style.css','preview/workbench.js','preview/workbench.css','preview/sync.js','preview/account-ui.js','preview/routines.js','preview/routines.css','preview/board.js','preview/board.css','preview/drag-sort.js','preview/motion.css','preview/site-settings.js','preview/echo-admin.css',
- ...['release','echo-settings','media-manifest','catalog','science','planner','coach','routines','store','anatomy'].map(name=>'miniprogram/lib/'+name+'.js'),
+const files=['preview/index.html','preview/figures.html','preview/app.js','preview/coach-ui.js','preview/style.css','preview/workbench.js','preview/workbench.css','preview/sync.js','preview/account-ui.js','preview/routines.js','preview/routines.css','preview/board.js','preview/board.css','preview/drag-sort.js','preview/motion.css','preview/site-settings.js','preview/echo-admin.css','preview/bento-ui.js','preview/bento.css',
+ ...['squat','bench','deadlift'].map(name=>'miniprogram/assets/lead-'+name+'.png'),
+ ...['release','echo-settings','media-manifest','catalog','science','planner','coach','routines','store','bento','anatomy'].map(name=>'miniprogram/lib/'+name+'.js'),
  'miniprogram/assets/equipment.jpg',...Object.values(M).flatMap(m=>['miniprogram'+m.path,'preview/'+m.thumbnail])];
 const allowed=new Set([...files,'vendor/lucide.js','vendor/LICENSE.lucide','index.html','404.html','_headers','release.json']);
 function checkTree(dir){if(!fs.existsSync(dir))return;for(const entry of fs.readdirSync(dir,{withFileTypes:true})){

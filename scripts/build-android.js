@@ -15,14 +15,16 @@ const output=path.join(root,'.release-artifacts');
 fs.mkdirSync(output,{recursive:true});
 const stage=fs.mkdtempSync(path.join(os.tmpdir(),'jugetiezi-android-'));
 const temp=name=>path.join(stage,name);
-const [major,minor,patch]=version.split('.').map(Number);
+const [major,minor,patch]=version.split('-')[0].split('.').map(Number);
 const code=String(major*1000000+minor*1000+patch);
 assert.equal(version,release.app.version);
 assert.equal(release.dataStorage,'local-device-only');
 assert.equal(release.app.build,require('../miniprogram/lib/release').build);
 run(process.execPath,['scripts/check-web.js']);
 const includes=new Set(['preview/index.html','preview/style.css','preview/workbench.css','preview/routines.css',
- 'preview/motion.css','preview/app.js','preview/coach-ui.js','preview/workbench.js','preview/routines.js',
+ 'preview/motion.css','preview/bento.css','preview/bento-ui.js','miniprogram/lib/bento.js',
+ 'miniprogram/assets/lead-squat.png','miniprogram/assets/lead-bench.png','miniprogram/assets/lead-deadlift.png',
+ 'preview/app.js','preview/coach-ui.js','preview/workbench.js','preview/routines.js',
  'preview/drag-sort.js','vendor/lucide.js','vendor/LICENSE.lucide']);
 function write(file,bytes){
  const to=temp('assets/www/'+file);fs.mkdirSync(path.dirname(to),{recursive:true});fs.writeFileSync(to,bytes);

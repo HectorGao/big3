@@ -4,7 +4,7 @@ Page({
  data:{history:[],lifts:[...C.lifts,{id:'free',name:'自由记录'}],filter:'all',
   total:0,workSets:0,error:'',detail:null,editing:false,today:P.dateKey(),flagOptions:['未记录','是','否'],
   weekdays:['一','二','三','四','五','六','日'],period:'month',anchor:'',day:'',limit:30,report:null},
- onShow(){
+ onShow(){getApp().title?.('训练记录');
   const saved=getApp().globalData.showFreeHistory;
   if(saved){
    getApp().globalData.showFreeHistory=null;

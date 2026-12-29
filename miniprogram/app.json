@@ -1,12 +1,12 @@
 {
   "pages": ["pages/overview/overview","pages/today/today","pages/atlas/atlas","pages/history/history","pages/profile/profile","pages/free-log/free-log"],
-  "window": {"navigationBarTitleText":"举个铁子","navigationBarBackgroundColor":"#f7f6f2","navigationBarTextStyle":"black","backgroundColor":"#f7f6f2"},
-  "tabBar": {"color":"#575a52","selectedColor":"#245642","backgroundColor":"#fffefa","borderStyle":"white","list":[
-    {"pagePath":"pages/overview/overview","text":"概览"},
-    {"pagePath":"pages/today/today","text":"今日训练"},
-    {"pagePath":"pages/atlas/atlas","text":"肌肉图谱"},
-    {"pagePath":"pages/history/history","text":"训练记录"},
-    {"pagePath":"pages/profile/profile","text":"我的"}
+  "window": {"navigationBarTitleText":"举个铁子","navigationBarBackgroundColor":"#FFFFFF","navigationBarTextStyle":"black","backgroundColor":"#F2F3F5"},
+  "tabBar": {"color":"#4E5969","selectedColor":"#2660FF","backgroundColor":"#FFFFFF","borderStyle":"white","list":[
+    {"pagePath":"pages/overview/overview","text":"概览","iconPath":"assets/nav-overview.png","selectedIconPath":"assets/nav-overview-active.png"},
+    {"pagePath":"pages/today/today","text":"今日训练","iconPath":"assets/nav-today.png","selectedIconPath":"assets/nav-today-active.png"},
+    {"pagePath":"pages/atlas/atlas","text":"肌肉图谱","iconPath":"assets/nav-atlas.png","selectedIconPath":"assets/nav-atlas-active.png"},
+    {"pagePath":"pages/history/history","text":"训练记录","iconPath":"assets/nav-history.png","selectedIconPath":"assets/nav-history-active.png"},
+    {"pagePath":"pages/profile/profile","text":"我的","iconPath":"assets/nav-profile.png","selectedIconPath":"assets/nav-profile-active.png"}
   ]},
   "subPackages":[
     {"root":"media-squat","pages":["detail"]},

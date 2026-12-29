@@ -261,3 +261,64 @@ test('native file transfer validates before confirmation, cancellation preserves
  assert.equal(profile.data.backupInfo.records,1);profile.import();assert.equal(app.store.exportRaw(),prior);
  confirm=true;profile.import();assert.deepEqual(app.store.load(),source.store.load());assert.equal(profile.data.showBackup,false);
 });
+
+test('native Bento sample can resume, edit, count down, finish and exit without touching the beta or old draft',()=>{
+ const K=require('../miniprogram/lib/coach');
+ const original='existing archive',raw=new Map([[S.KEY,original]]),pages=[];
+ const wx={getStorageSync:k=>raw.get(k),setStorageSync:(k,v)=>raw.set(k,v),
+  reLaunch({url}){pages.push(url);},setNavigationBarTitle(){}};
+ const file=path.join(root,'app.js');let app;
+ vm.runInNewContext(fs.readFileSync(file,'utf8'),{App:a=>{app=a;},wx,require:createRequire(file)});
+ const beta=app.store;
+ beta.logFreeSet({date:P.dateKey(),exercise:'plank',weight:0,reps:50});
+ const before=beta.exportRaw();
+ const empty=page('overview',app);empty.onShow();assert.equal(empty.data.view.action,'profile');
+ empty.toggleExample();assert.equal(app.demo,true);
+ const overview=page('overview',app);
+ overview.onShow();assert.equal(overview.data.view.agenda.length,3);assert.equal(overview.data.view.active,true);
+ overview.chooseTrend({detail:{value:1}});assert.equal(overview.data.chart.id,'bench');
+ overview.chooseWeek({currentTarget:{dataset:{index:7}}});assert.equal(overview.data.week.end,P.dateKey());
+ const live=app.store.load().session;
+ overview.chooseDate({detail:{value:K.add(P.dateKey(),3)}});overview.lead();
+ assert.equal(app.store.load().session.id,live.id);
+ const today=page('today',app);today.onShow();today.onHide();
+ assert.equal(today.data.focus.index,2);assert.equal(today.data.focus.load,'80 kg');
+ today.browsePlan();assert.equal(today.data.viewFrozen,true);
+ overview.today();overview.agenda({currentTarget:{dataset:{date:K.add(P.dateKey(),2)}}});
+ overview.preview();today.onShow();today.onHide();
+ assert.equal(today.data.plan.date,K.add(P.dateKey(),2));assert.equal(today.data.plan.lift,'bench');
+ assert.equal(today.data.plan.canStart,false);
+ overview.lead();today.onShow();today.onHide();
+ assert.equal(today.data.session.id,live.id);
+ assert.equal(today.data.focus.index,2);
+ today.editSet({currentTarget:{dataset:{index:2,field:'weight'}},detail:{value:'77.5'}});
+ today.editSet({currentTarget:{dataset:{index:2,field:'reps'}},detail:{value:'4'}});
+ assert.equal(today.data.focus.load,'80 kg');assert.equal(today.data.focus.amount,'5 次');
+ const event={currentTarget:{dataset:{index:2}}};
+ today.completeCurrent(event);today.completeCurrent(event);
+ assert.equal(today.data.focus.done,3);assert.equal(today.data.focus.number,4);
+ const deadline=today.data.session.deadline;today.adjustTimer({currentTarget:{dataset:{seconds:15}}});
+ assert.equal(today.data.session.deadline,deadline+15000);
+ today.skipTimer();assert.equal(today.data.remaining,0);
+ today.finish();const saved=app.store.load();
+ assert.equal(saved.session,null);assert.equal(saved.history[0].id,live.id);assert.equal(saved.history[0].sets.length,3);
+ assert.equal(Number(saved.history[0].sets[2].weight),77.5);
+ assert.equal(saved.history[0].sets[2].targetWeight,80);
+ overview.toggleExample();assert.equal(app.demo,false);
+ assert.equal(app.store.exportRaw(),before);
+ assert.equal(raw.get(S.KEY),original);
+ assert.equal(pages.length,2);
+});
+
+test('native cross-day Bento draft retains its training date, cannot tick new sets and saves only checked sets',()=>{
+ const B=require('../miniprogram/lib/bento'),K=require('../miniprogram/lib/coach');
+ const app=setup(),draft=B.example(),date=K.add(P.dateKey(),-1);
+ draft.session.date=date;app.store.save(draft);
+ const overview=page('overview',app);overview.onShow();
+ assert.equal(overview.data.view.cta,'查看草稿');
+ const today=page('today',app);today.refresh();
+ today.completeCurrent({currentTarget:{dataset:{index:2}}});
+ assert.match(today.data.error,/跨日/);
+ today.finish();const record=app.store.load().history[0];
+ assert.equal(record.date,date);assert.equal(record.sets.length,2);
+});

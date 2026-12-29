@@ -1,0 +1,70 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const K=require('../miniprogram/lib/coach');
+const P=require('../miniprogram/lib/planner');
+const S=require('../miniprogram/lib/store');
+const B=require('../miniprogram/lib/bento');
+
+test('beta and sample never read, migrate or replace the legacy archive, even during import',()=>{
+ const saved=new Map([[S.KEY,'original archive'],[S.KEY+'-import-backup','original backup']]);
+ const driver={getStorageSync:k=>saved.get(k),setStorageSync:(k,v)=>saved.set(k,v)};
+ const beta=B.localStore(driver);
+ assert.deepEqual(beta.load(),S.empty());
+ beta.logFreeSet({date:P.dateKey(),exercise:'plank',weight:0,reps:30});
+ const before=beta.exportRaw(),example=B.localStore(driver,true),sample=example.load();
+ assert.equal(sample.session.sets.length,8);
+ const id=sample.session.id;
+ sample.session.sets[2].reps=4;
+ example.updateSession(sample.session);
+ assert.equal(B.localStore(driver,true).load().session.id,id);
+ assert.equal(B.localStore(driver,true).load().session.sets[2].reps,4);
+ assert.equal(beta.exportRaw(),before);
+ beta.importRaw(JSON.stringify(S.empty()));
+ assert.equal(saved.get('bento-beta-'+S.KEY+'-import-backup'),before);
+ assert.equal(saved.get(S.KEY),'original archive');
+ assert.equal(saved.get(S.KEY+'-import-backup'),'original backup');
+ assert.equal(example.load().session.id,id);
+ saved.set('bento-sample-'+S.KEY,'broken sample');
+ assert.throws(()=>B.localStore(driver,true).load(),/未覆盖/);
+ assert.equal(saved.get('bento-sample-'+S.KEY),'broken sample');
+});
+
+test('Bento agenda honours real days, single PBs, actual work volume and cross-month dates',()=>{
+ const d=B.example(),today=P.dateKey(),report=K.overview(d,today);
+ const home=B.dashboard(report,d.session,today,true);
+ assert.deepEqual(home.agenda.map(day=>day.date),[today,K.add(today,2),K.add(today,4)]);
+ assert.deepEqual(home.agenda.map(day=>day.name),['深蹲','卧推','硬拉']);
+ assert.deepEqual(home.achievements.map(a=>a.weight),[120,90,160]);
+ assert.equal(home.action,'resume');assert.equal(home.description,'已完成 2 / 8 组');
+ assert.equal(B.calendarDate('2027-01-02').caption,'1月2日 周六');
+ const trend=B.chart(report.trends[0]);
+ assert.equal(trend.weeks.length,8);assert.equal(trend.weeks[7].end,today);
+ assert.equal(trend.weeks[7].volume,6*5*75);
+ assert.ok(trend.weeks.every(w=>w.height<=100&&w.height>=0));
+ const future=K.add(today,2),before=JSON.stringify(d);
+ const other=B.dashboard(K.overview(d,future),d.session,future,true);
+ assert.equal(other.agenda[0].date,future);
+ assert.equal(other.featureDate,today);assert.equal(other.action,'resume');
+ assert.equal(JSON.stringify(d),before);
+ const empty=K.overview(S.empty());
+ assert.equal(B.dashboard(empty,null,today,false).action,'profile');
+ assert.ok(B.chart(empty.trends[0]).empty);
+ d.profile.pb.bench.reps=3;
+ assert.equal(B.dashboard(K.overview(d),null,today,true).achievements[1].weight,'—');
+});
+
+test('focus respects target vs actual, skipped groups, bodyweight, seconds and calibration flags',()=>{
+ const session=B.example().session;
+ assert.equal(B.clock(135),'02:15');assert.equal(B.clock(0),'00:00');
+ let f=B.focus(session);
+ assert.equal(f.index,2);assert.equal(f.number,3);assert.equal(f.load,'80 kg');assert.equal(f.amount,'5 次');
+ Object.assign(session.sets[2],{weight:77.5,reps:4,done:true});
+ session.sets[3].skipped=true;
+ f=B.focus(session);
+ assert.equal(f.index,4);assert.equal(f.done,3);assert.equal(f.skipped,1);
+ assert.equal(f.completed[2].dose,'77.5 kg × 4 次');assert.equal(f.needsLoad,true);
+ const hold={...session.sets[0],exercise:'plank',loadConvention:'bodyweight',unit:'秒',weight:0,targetWeight:0,targetReps:30,done:false};
+ const timed=B.focus({sets:[hold]});
+ assert.equal(timed.load,'自重');assert.equal(timed.amount,'30 秒');
+ assert.equal(B.focus({sets:[{...hold,done:true}]}).index,-1);
+});

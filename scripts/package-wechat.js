@@ -7,6 +7,8 @@ const project=require('../project.config.json'),release=require('../miniprogram/
 assert.equal(release.version,require('../package.json').version);
 assert.equal(project.miniprogramRoot,'miniprogram/');
 const files=new Set(['app.js','app.json','app.wxss','sitemap.json','assets/equipment.jpg']);
+for(const tab of app.tabBar.list){files.add(tab.iconPath);files.add(tab.selectedIconPath);}
+for(const name of ['lead-squat','lead-bench','lead-deadlift','brand','arrow'])files.add('assets/'+name+'.png');
 const pages=new Set([...app.pages,...app.subPackages.flatMap(pack=>pack.pages.map(page=>pack.root+'/'+page))]);
 for(const name of pages){
  const json=JSON.parse(fs.readFileSync(path.join(root,'miniprogram',name+'.json'),'utf8'));
@@ -27,11 +29,12 @@ for(const file of files){
 fs.mkdirSync(out,{recursive:true});
 const stage=fs.mkdtempSync(path.join(out,'wechat-'));
 const config={description:project.description,miniprogramRoot:'miniprogram/',compileType:'miniprogram',appid:'touristappid',
- projectname:project.projectname,setting:project.setting,packOptions:{ignore:[],include:[]}};
+ projectname:release.version.includes('-beta')?project.projectname+'-bento-beta':project.projectname,setting:project.setting,packOptions:{ignore:[],include:[]}};
 fs.writeFileSync(path.join(stage,'project.config.json'),JSON.stringify(config,null,2)+'\n');
-const entries=['project.config.json'];
+fs.copyFileSync(path.join(root,'docs/licenses/lucide.txt'),path.join(stage,'LICENSE.lucide'));
+const entries=['project.config.json','LICENSE.lucide'];
 for(const file of [...files].sort()){
- assert.match(file,/^[a-z0-9_/-]+\.(js|json|wxml|wxss|jpg)$/);
+ assert.match(file,/^[a-z0-9_/-]+\.(js|json|wxml|wxss|jpg|png)$/);
  const relative='miniprogram/'+file,source=path.join(root,relative),target=path.join(stage,relative);
  assert.equal(fs.realpathSync(source),source);
  fs.mkdirSync(path.dirname(target),{recursive:true});fs.copyFileSync(source,target);

@@ -1,6 +1,6 @@
 page {
-  background: #f7f6f2;
-  color: #20221f;
+  background: #ffffff;
+  color: #1a1d26;
   font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
   font-size: 28rpx;
   line-height: 1.55;
@@ -10,51 +10,51 @@ button {
   margin: 0;
   min-height: 88rpx;
   padding: 20rpx 26rpx;
-  color: #262925;
-  background: #eeede7;
-  border: 1rpx solid #d3d1c8;
-  border-radius: 6rpx;
+  color: #1a1d26;
+  background: #f2f3f5;
+  border: 1rpx solid #e5e6eb;
+  border-radius: 16rpx;
   font-size: 28rpx;
   font-weight: 600;
   line-height: 1.5;
 }
 button::after { border: 0; }
-button[disabled], .primary[disabled] { color: #64655e; background: #e8e7e1; border-color: #d8d7cf; }
+button[disabled], .primary[disabled] { color: #60636b; background: #f2f3f5; border-color: #e5e6eb; }
 input, textarea {
   min-width: 0;
-  background: #fffefa;
-  border: 1rpx solid #aaa99e;
-  border-radius: 5rpx;
-  color: #20221f;
+  background: #ffffff;
+  border: 1rpx solid #ced3dd;
+  border-radius: 16rpx;
+  color: #1a1d26;
 }
 input { height: 88rpx; padding: 0 18rpx; font-size: 30rpx; }
 textarea { width: 100%; min-height: 180rpx; padding: 20rpx; font-size: 25rpx; }
 .page { padding: 32rpx 32rpx 60rpx; }
-.eyebrow, .muted, .exercise-meta, .unit, .subtitle, .footer-note, .label { color: #575a52; }
+.eyebrow, .muted, .exercise-meta, .unit, .subtitle, .footer-note, .label { color: #4e5969; }
 .eyebrow { font-size: 23rpx; font-weight: 600; }
 .title { margin: 0 0 24rpx; font-size: 48rpx; font-weight: 700; line-height: 1.25; }
 .subtitle, .muted { font-size: 25rpx; line-height: 1.65; }
-.section { margin-top: 36rpx; padding-top: 26rpx; border-top: 1rpx solid #d2d1c8; }
+.section { margin-top: 36rpx; padding-top: 26rpx; border-top: 1rpx solid #e5e6eb; }
 .section-title { margin-bottom: 18rpx; font-size: 34rpx; font-weight: 700; line-height: 1.35; }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 14rpx; }
 .grow { flex: 1; min-width: 0; }
-.primary, .secondary { background: #245642; color: #fff; border-color: #245642; }
-.secondary { background: #333730; border-color: #333730; }
+.primary, .secondary { background: #2660ff; color: #fff; border-color: #2660ff; }
+.secondary { background: #1a1d26; border-color: #1a1d26; }
 .small, .chips button { min-height: 84rpx; padding: 18rpx; font-size: 25rpx; }
-.link { background: transparent; border-color: transparent; color: #245642; }
-.segments { display: flex; gap: 6rpx; background: #e9e8e1; border-radius: 6rpx; padding: 5rpx; }
+.link { background: transparent; border-color: transparent; color: #1843d2; }
+.segments { display: flex; gap: 6rpx; background: #f2f3f5; border-radius: 16rpx; padding: 5rpx; }
 .segments button { flex: 1; min-width: 0; background: transparent; border-color: transparent; padding: 18rpx 6rpx; font-size: 26rpx; }
-.segments .active, .chips .active { background: #e2eae2; border-color: #245642; color: #245642; }
-.tag { display: inline-block; padding: 4rpx 12rpx; border-radius: 4rpx; font-size: 24rpx; color: #344237; background: #e7eae3; }
-.tag.red, .warning { color: #8d3028; background: #f8eae6; }
-.notice { padding: 18rpx 20rpx; margin: 20rpx 0; border-left: 4rpx solid #8c9385; background: #eeeee7; font-size: 26rpx; line-height: 1.65; }
-.notice.warning, .error { color: #8d3028; background: #f8eae6; border-left: 4rpx solid #a13c32; }
+.segments .active, .chips .active { background: #edf2ff; border-color: #2660ff; color: #2660ff; }
+.tag { display: inline-block; padding: 4rpx 12rpx; border-radius: 4rpx; font-size: 24rpx; color: #1843d2; background: #edf2ff; }
+.tag.red, .warning { color: #b5242b; background: #fff0ef; }
+.notice { padding: 18rpx 20rpx; margin: 20rpx 0; border-left: 4rpx solid #8dabff; background: #edf2ff; font-size: 26rpx; line-height: 1.65; }
+.notice.warning, .error { color: #b5242b; background: #fff0ef; border-left: 4rpx solid #fa4646; }
 .error { margin: 16rpx 0; padding: 16rpx 20rpx; word-break: break-word; }
 .field { margin: 22rpx 0; }
 .label { display: block; font-size: 25rpx; margin-bottom: 10rpx; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20rpx; }
 .chips { display: flex; flex-wrap: wrap; gap: 10rpx; }
-.exercise { padding: 24rpx 0; border-bottom: 1rpx solid #d2d1c8; }
+.exercise { padding: 24rpx 0; border-bottom: 1rpx solid #e5e6eb; }
 .exercise-name { font-size: 31rpx; font-weight: 650; }
 .exercise-meta { margin-top: 8rpx; font-size: 25rpx; }
 .metric { font-size: 54rpx; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.25; }
@@ -62,10 +62,15 @@ textarea { width: 100%; min-height: 180rpx; padding: 20rpx; font-size: 25rpx; }
 .space, .divider { margin-top: 22rpx; }
 .empty { padding: 28rpx 0; line-height: 1.75; }
 .footer-note { margin-top: 30rpx; font-size: 24rpx; line-height: 1.65; }
-.modal-mask { position: fixed; top: 0; bottom: 0; left: 0; right: 0; z-index: 100; display: flex; align-items: flex-end; background: rgba(30, 32, 28, .52); }
-.modal { width: 100%; max-height: 85vh; overflow: auto; padding: 30rpx 32rpx 58rpx; border-radius: 12rpx 12rpx 0 0; background: #fffefa; }
+.modal-mask { position: fixed; top: 0; bottom: 0; left: 0; right: 0; z-index: 100; display: flex; align-items: flex-end; background: rgba(26, 29, 38, .36); }
+.modal { width: 100%; max-height: 85vh; overflow: auto; padding: 30rpx 32rpx 58rpx; border-radius: 32rpx 32rpx 0 0; background: #ffffff; }
 .modal button, .modal input, .modal picker { margin-top: 12rpx; }
 .step { margin: 20rpx 0; line-height: 1.7; }
-.number { color: #50564c; margin-right: 14rpx; font-weight: 600; }
+.number { color: #4e5969; margin-right: 14rpx; font-weight: 600; }
 .schedule { display: flex; gap: 12rpx; overflow-x: auto; padding-bottom: 12rpx; }
-.schedule-item { flex-shrink: 0; min-width: 118rpx; padding: 8rpx 16rpx; border-left: 2rpx solid #b4b8a9; font-size: 26rpx; }
+.schedule-item { flex-shrink: 0; min-width: 118rpx; padding: 8rpx 16rpx; border-left: 2rpx solid #8dabff; font-size: 26rpx; }
+
+.primary.button-hover { background: #1843d2; border-color: #1843d2; }
+.button-hover { opacity: .92; }
+.page > .section { padding: 26rpx; margin-top: 26rpx; border: 1rpx solid #e5e6eb; border-radius: 26rpx; background: #fff; }
+.tag, .notice, .error { border-radius: 14rpx; }

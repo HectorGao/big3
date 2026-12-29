@@ -2,25 +2,6 @@ const K=globalThis.MuscleCoach;
 let selectedPlan=null,figurePhase=0,lastSavedId='';
 function overview(){
  const o=K.overview(data,selectedDate);
- const next=o.next,session=data.session;
- let title,detail,action;
- if(session){
-   title=C.lifts.find(l=>l.id===session.lift).name+' · '+K.labels[session.mode];
-   detail=session.date+' · 已完成 '+session.sets.filter(row=>row.done).length+' / '+session.sets.length+' 组';
-   action=button('继续当前训练','resume','primary');
- }else if(!data.profile){
-   title='建立第一份训练计划';
-   detail='填写训练经验和可训练日，即可查看动作、组数与建议重量。三大项成绩可稍后补充。';
-   action=button('建立训练档案','profile','primary');
- }else if(next){
-   title=C.lifts.find(l=>l.id===next.lift).name+' · '+next.label;
-   detail=next.date+' · '+next.exercises.length+' 个动作 · 预计 '+next.duration.label+' 分钟';
-   action=button('查看逐组计划','open-plan','primary',`data-date="${next.date}"`);
- }else{
-   title='暂无可执行的计划';
-   detail='核对可训练日与恢复状态后，重新安排训练。';
-   action=button('查看训练档案','profile','primary');
- }
  const metrics=o.achievements.map(a=>`<article class="lift-summary">
    <h3>${a.name}</h3><div class="metric-value">${a.measured?a.measured.weight:'—'}${a.measured?'<small>kg</small>':''}</div>
    <p class="metric-label">实测单次最佳</p>${a.measured?`<p class="text-muted">${esc(a.measured.date+' · '+a.measured.source)}</p>`:''}
@@ -33,20 +14,16 @@ function overview(){
  const saved=summary?`<section class="saved-training" role="status"><div><h2>${esc(summary.name)}已保存</h2>
    <p>${[summary.mode==='free'?summary.date:summary.exercises+' 个动作',summary.count+' 个有效组',summary.duration||summary.dose].filter(Boolean).join(' · ')}</p></div>
    ${button('查看记录','record','outline',`data-id="${esc(summary.id)}"`)}</section>`:'';
- return heading('训练概览')+saved+`
-   <section class="section overview-next">
-     <div><p class="metric-label">${session?'进行中的训练':'下一次训练'}</p><h2>${esc(title)}</h2><p class="text-muted">${esc(detail)}</p></div>
-     <div class="form-actions">${action}${button('快速记录','free-log','outline')}${session?button('查看训练计划','browse-plan','link'):button('自由选择训练','today','link')}</div>
-   </section>
-   <section class="section overview-achievements"><h2>三大项成绩</h2><div class="summary-grid">${metrics}</div></section>
+ return bentoOverview(o,saved)+`
    <section class="section overview-calendar"><div class="section-head"><h2>未来两周</h2>${o.schedule.length?`<span class="text-muted">${o.schedule[0].date} — ${o.schedule.at(-1).date}</span>`:''}</div>
      ${o.schedule.length?`<div class="calendar">${o.schedule.map(p=>`<button class="calendar-day ${p.mode} ${p.date===P.dateKey()?'today':''} ${p.date===selectedDate?'selected-date':''}" data-action="open-plan" data-date="${p.date}" aria-label="${p.date} ${p.lift?C.lifts.find(l=>l.id===p.lift).name+' ':''}${p.label}" ${p.date===P.dateKey()?'aria-current="date"':''}><small>${p.date.slice(5)}${p.date===P.dateKey()?' · 今天':''}</small><strong>${p.lift?C.lifts.find(l=>l.id===p.lift).name:p.label}</strong>${p.lift?`<span>${p.label}</span>`:''}</button>`).join('')}</div>`:'<p class="text-muted">建立档案后，将按可训练日排出两周计划。</p>'}
    </section>
-   <section class="section overview-volume"><h2>近八周主项训练量</h2><p class="text-muted">各主项独立统计实际成功工作组。每列为一周，显示组数与总负荷（kg·次）。</p>
+   <section class="section overview-achievements"><h2>三大项成绩</h2><div class="summary-grid">${metrics}</div></section>
+   <details class="section overview-volume"><summary>三项训练量明细</summary><p class="text-muted">各主项独立统计实际成功工作组。每列为一周，显示组数与总负荷（kg·次）。</p>
      ${o.trends.some(t=>t.weeks.some(w=>w.sets))?`<div class="summary-grid">${o.trends.map(t=>`<article class="lift-summary"><h3>${t.name} · 近 28 天有 ${t.count} 个训练日</h3><div class="mini-trend">${t.weeks.map(w=>`<div title="${w.start} 至 ${w.end}：${w.sets} 组，${w.volume} kg·次"><span style="height:${w.volume?Math.max(3,w.volume/Math.max(...t.weeks.map(x=>x.volume),1)*80):0}px"></span><small>${w.sets} 组</small><small>${w.volume}</small><small>${w.end.slice(5)}</small></div>`).join('')}</div></article>`).join('')}</div>`:'<p class="text-muted">近八周还没有主项工作组记录。</p>'}
-   </section>
+   </details>
    <section class="section"><div class="section-head"><h2>恢复与反馈</h2>${button('记录当天状态','feedback','outline')}</div><p class="text-muted">按已记录的负荷、间隔和主观反馈估计恢复状态。</p>
-     ${o.recovery.some(m=>m.days!==null||m.level!=='unknown')?`<div class="recovery-list">${o.recovery.map(m=>`<div><strong>${m.name}</strong><span class="tag ${m.level==='rest'?'red':''}">${m.label}</span><p class="text-muted">${esc(m.reason)}</p></div>`).join('')}</div>`:'<p class="text-muted">填写当天反馈后，可查看各肌群的建议。</p>'}
+     ${o.recovery.some(m=>m.days!==null||m.level!=='unknown')?`<details class="recovery-detail"><summary>各肌群的恢复情况</summary><div class="recovery-list">${o.recovery.map(m=>`<div><strong>${m.name}</strong><span class="tag ${m.level==='rest'?'red':''}">${m.label}</span><p class="text-muted">${esc(m.reason)}</p></div>`).join('')}</div></details>`:'<p class="text-muted">填写当天反馈后，可查看各肌群的建议。</p>'}
    </section>
    <section class="section"><h2>最近训练</h2>${o.recent.length?o.recent.map(K.recordSummary).map(r=>`<div class="log-row"><span>${r.date} · ${esc(r.name)}</span><span>${r.count} 个有效组 · ${r.mode==='free'?P.modes.free:r.completed?'完成目标':r.sessionCompleted?'完成训练':'部分完成'}</span></div>`).join(''):'<p class="text-muted">尚无训练记录。</p>'}</section>`;
 
@@ -205,8 +182,8 @@ document.addEventListener('click',event=>{const t=event.target.closest('[data-ac
  if(a==='feedback')feedbackDialog();
  if(a==='manual')manualDialog();
  if(a==='free-log')freeLogDialog();
- if(a==='view-selected'){selectedDate=selectedPlan.date;readiness=K.feedback(data,selectedDate)||{fatigue:2,pain:false};freeMode='';lift=selectedPlan.lift;viewingSession=false;overrides={};planEdits={};dialog.close();location.hash='today';render();}
- if(a==='train-selected'){selectedDate=P.dateKey();readiness=K.feedback(data,selectedDate)||{fatigue:2,pain:false};freeMode='';lift=selectedPlan.lift;viewingSession=false;overrides={};planEdits={};dialog.close();location.hash='today';render();}
+ if(a==='view-selected'){viewFrozen=false;addedExercises=[];resetRoutine();selectedDate=selectedPlan.date;readiness=K.feedback(data,selectedDate)||{fatigue:2,pain:false};freeMode='';lift=selectedPlan.lift;viewingSession=false;overrides={};planEdits={};dialog.close();location.hash='today';render();}
+ if(a==='train-selected'){viewFrozen=false;addedExercises=[];resetRoutine();selectedDate=P.dateKey();readiness=K.feedback(data,selectedDate)||{fatigue:2,pain:false};freeMode='';lift=selectedPlan.lift;viewingSession=false;overrides={};planEdits={};dialog.close();location.hash='today';render();}
  if(a==='skip-plan'){store.event({id:selectedPlan.planId||selectedPlan.date+':'+selectedPlan.lift,kind:'skip',date:selectedPlan.date,lift:selectedPlan.lift});data=store.load();dialog.close();render();}
  if(a==='skip-today'){const p=plan();if(!p.skipAllowed)throw Error('该计划不可直接跳过');store.event({id:p.planId||p.date+':'+p.lift,kind:'skip',date:p.date,lift:p.lift});data=store.load();render();toast('已跳过，不计实际负荷；两周建议已更新');}
  if(a==='defer')showDialog(`<h2>延期训练</h2><form id="defer-form">${field('date','期望训练日',K.add(selectedPlan.date,1),`type="date" min="${K.add(selectedPlan.date,1)}" required`)}<p class="text-muted">届时按实际负荷重新评估，不保证沿用原处方。</p><button class="primary">保存延期</button></form>`);
@@ -227,12 +204,17 @@ function coachExtras(){
   if(!(data.session&&viewingSession)&&plan().skipAllowed)section.innerHTML+=button('跳过恢复 / 减量日','skip-today','outline');
   if(data.profile&&!data.session){const st=K.testStatus(data,lift);section.innerHTML+=`<h3>测试准备</h3><p class="text-muted">${st.reason}</p>${button(data.settings.maxTesting?'申请单次测试准备':'申请次极限评估准备','request-test','outline',st.eligible?'':'disabled')}`;}
   app.append(section);
-  if(data.session&&viewingSession){const box=document.createElement('div');box.className='section';box.innerHTML=`<label class="field">实际训练日期<input id="actual-date" type="date" max="${P.dateKey()}" value="${data.session.actualDate||P.dateKey()}"></label>`+(data.session.mode==='test'?`<p class="notice">最多三次。失败、疼痛或动作失控立即停止加重。成功但仍轻松的单次是实际成绩，不证明已到极限。</p>${button('下一次尝试','next-attempt','outline')}${button('停止测试','stop-test','outline')}`:'');app.append(box);}
+  if(data.session&&viewingSession){const box=document.createElement('div');box.className='section';box.innerHTML=`<label class="field">实际训练日期<input id="actual-date" type="date" max="${P.dateKey()}" value="${Bento.actualDate(data.session)}"></label>`+(data.session.mode==='test'?`<p class="notice">最多三次。失败、疼痛或动作失控立即停止加重。成功但仍轻松的单次是实际成绩，不证明已到极限。</p>${button('下一次尝试','next-attempt','outline')}${button('停止测试','stop-test','outline')}`:'');app.append(box);}
  }
  if(page==='profile'){const box=document.createElement('label');box.className='switch-label section';box.innerHTML=`主动开启单次 PB 测试（有经验者）<input type="checkbox" id="max-testing" ${data.settings.maxTesting?'checked':''}>`;app.append(box);}
 }
 document.addEventListener('change',event=>{try{
- if(event.target.dataset.rowFlag!==undefined){const s=structuredClone(data.session);const row=s.sets[Number(event.target.dataset.rowFlag)];row[event.target.dataset.flag]=event.target.checked;if(s.mode==='test'&&!event.target.checked)s.stopTest=true;store.updateSession(s);data=store.load();}
+ if(event.target.dataset.rowFlag!==undefined){
+  const index=Number(event.target.dataset.rowFlag),s=structuredClone(data.session);
+  s.sets[index][event.target.dataset.flag]=event.target.checked;
+  if(s.mode==='test'&&!event.target.checked)s.stopTest=true;
+  store.updateSession(s);data=store.load();syncFocusInput(index);
+ }
  if(event.target.id==='max-testing'){const d=store.load();d.settings.maxTesting=event.target.checked;store.save(d);data=store.load();}
  if(event.target.id==='actual-date'){store.updateSession({...data.session,actualDate:event.target.value});data=store.load();}
 }catch(e){error(e.message);}});

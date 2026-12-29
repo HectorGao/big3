@@ -1,35 +1,67 @@
-<view class="page">
-  <view class="title">训练概览</view>
-  <view class="date-row">
-    <text class="muted">今天 {{today}}</text>
-    <picker mode="date" value="{{viewDate}}" bindchange="chooseDate"><view class="date-picker">查看日期 {{viewDate}} ▾</view></picker>
+<view class="page home">
+  <view class="brand-row" style="margin-top:{{navTop}}px;height:{{navHeight}}px">
+    <view class="logo"><image src="/assets/brand.png" mode="aspectFit"/></view>
+    <text>举个铁子</text>
+    <button class="beta-mode link" bindtap="toggleExample">{{demo?'退出示例':'试用示例'}}</button>
   </view>
+  <view class="home-heading row">
+    <view class="title">训练概览</view>
+    <picker mode="date" value="{{viewDate}}" bindchange="chooseDate"><view class="home-date">{{view.caption}} ﹀</view></picker>
+  </view>
+  <button wx:if="{{viewDate!==today}}" class="link small" bindtap="today">回到今天</button>
   <view wx:if="{{error}}" class="error">{{error}}</view>
-
-  <view class="section">
-    <view wx:if="{{live}}">
-      <view class="section-title">训练进行中</view>
-      <view class="next-title">{{live.name}} · 已完成 {{live.done}} / {{live.total}} 组</view>
-      <view class="muted">{{live.date}}</view>
-      <button class="primary space" bindtap="resume">继续当前训练</button>
+  <view wx:if="{{view}}" class="bento {{live?'has-draft':''}}">
+    <view wx:if="{{view.agenda.length}}" class="agenda">
+      <view wx:for="{{view.agenda}}" wx:key="date" class="day-column">
+        <view class="month">{{!index || item.month!==view.agenda[index-1].month ? item.month : ''}}</view>
+        <button class="agenda-day {{index===0 && (!live || item.live)?'current':''}}" data-date="{{item.date}}" data-live="{{item.live}}" bindtap="agenda" aria-label="{{item.caption}} {{item.name}} {{item.label}}">
+          <view class="date-number">{{item.day}}</view><view>{{item.name}}</view>
+        </button>
+      </view>
     </view>
-    <view wx:elif="{{report.next}}">
-      <view class="section-title">下一次训练</view>
-      <view class="next-title">{{report.next.exercises[0].name}} · {{report.next.label}}</view>
-      <view class="muted">{{report.next.date}} · {{report.next.reason}}</view>
-      <button class="primary space" data-date="{{report.next.date}}" bindtap="open">查看逐组计划</button>
+    <view class="hero">
+      <image class="lead-image" mode="aspectFit" src="/assets/lead-{{view.lift}}.png"/>
+      <view class="hero-copy">
+        <view wx:if="{{view.context}}" class="context">{{view.context}}</view>
+        <view class="hero-title">{{view.title}}</view>
+        <view class="hero-desc">{{view.description}}</view>
+        <button class="primary hero-button" bindtap="lead">{{view.cta}}<image src="/assets/arrow.png" mode="aspectFit"/></button>
+      </view>
     </view>
-    <view wx:elif="{{!hasProfile}}">
-      <view class="section-title">今天练什么？</view>
-      <view class="muted">可以直接记录练过的动作，也可以先建立档案，安排两周训练。</view>
-      <button class="primary space" bindtap="profile">建立训练档案</button>
+    <button class="personal-records tile" bindtap="singles">
+      <view class="row card-heading"><text>实测单次最佳</text><text class="muted">〉</text></view>
+      <view class="pb-values">
+        <view wx:for="{{view.achievements}}" wx:key="id" class="pb-item">
+          <view>{{item.name}}</view><view class="pb {{item.weight%1?'decimal':''}}">{{item.weight}}<text wx:if="{{item.weight!=='—'}}"> kg</text></view>
+        </view>
+      </view>
+    </button>
+    <button class="quick" bindtap="freeLog"><text>＋</text> 快速记录</button>
+    <view class="tile history-chart">
+      <view class="row chart-heading">
+        <picker range="{{lifts}}" range-key="name" value="{{trendIndex}}" bindchange="chooseTrend"><view>{{chart.name}} ﹀</view></picker>
+        <text>· 近八周训练量</text><text class="muted">kg·次</text>
+      </view>
+      <view wx:if="{{chart.empty}}" class="empty muted">这八周还没有{{chart.name}}工作组记录</view>
+      <block wx:else>
+        <view class="volume-plot">
+          <view class="axis"><text wx:for="{{chart.axis}}" wx:key="*this">{{item}}</text></view>
+          <view class="columns">
+            <button wx:for="{{chart.weeks}}" wx:key="end" class="week" data-index="{{index}}" bindtap="chooseWeek" aria-label="{{item.start}} 至 {{item.end}}，{{item.sets}} 组，{{item.volume}} kg·次">
+              <view class="column {{index===7?'latest':''}}" style="height:{{item.height}}%"></view><text>{{item.label}}</text>
+            </button>
+          </view>
+        </view>
+        <view wx:if="{{week}}" class="muted week-detail">{{week.start}} 至 {{week.end}} · {{week.sets}} 组 · {{week.volume}} kg·次</view>
+      </block>
     </view>
-    <view class="row space">
-      <button class="grow" bindtap="freeLog">快速记录</button>
-      <button wx:if="{{hasProfile && !live}}" class="grow link" bindtap="train">自由选择训练</button>
+    <view class="row home-tools">
+      <button class="link" wx:if="{{hasProfile && !live}}" bindtap="train">自由选择训练</button>
+      <button class="link" bindtap="feedback">恢复反馈</button>
+      <button class="link" wx:if="{{demo}}" bindtap="resetExample">重置示例</button>
+      <text class="muted" wx:else>本机 Beta</text>
     </view>
   </view>
-
   <view class="section">
     <view class="section-title">未来两周</view>
     <view wx:if="{{report && !report.schedule.length}}" class="muted">填写训练档案后可查看两周安排。</view>
@@ -39,7 +71,7 @@
       </button>
     </view>
   </view>
-  <view class="section">
+  <view class="section" id="singles">
     <view class="section-title">三大项成绩</view>
     <view wx:for="{{report.achievements}}" wx:key="id" class="achievement">
       <view class="exercise-name">{{item.name}}</view>
@@ -65,7 +97,7 @@
     <view class="muted">分别统计三大项实际完成的工作组与训练量（kg·次），不合并器械标重。</view>
   </view>
   <view class="section"><view class="section-title">最近训练</view><view wx:if="{{report && !report.recent.length}}" class="muted">截至所选日期还没有训练记录。</view><view wx:for="{{report.recent}}" wx:key="id" class="recovery">{{item.date}} · {{item.name}} · {{item.count}} 个有效组 · {{item.mode==='free'?'自由记录':item.completed?'完成目标':'部分完成'}}</view></view>
-  <view class="section row"><text>主动开启单次 PB 测试</text><switch color="#245642" checked="{{maxTesting}}" bindchange="testing"/></view>
+  <view class="section row"><text>主动开启单次 PB 测试</text><switch color="#2660ff" checked="{{maxTesting}}" bindchange="testing"/></view>
   <view class="muted">默认采用次极限评估。单次测试仅向满足条件的有经验用户推荐。</view>
 </view>
 
@@ -88,9 +120,9 @@
 <view wx:if="{{feedback}}" class="modal-mask">
   <scroll-view scroll-y class="modal">
     <view class="section-title">{{feedback.date}} 恢复反馈</view>
-    <view>疲劳 {{feedback.fatigue}} / 5</view><slider min="1" max="5" value="{{feedback.fatigue}}" activeColor="#245642" bindchange="fatigue"/>
-    <view class="row">疼痛或不适<switch checked="{{feedback.pain}}" color="#a13c32" bindchange="pain"/></view>
-    <view wx:for="{{sorenessRows}}" wx:key="id"><view>{{item.name}} · 酸痛 0无 / 1轻微 / 2明显 / 3影响动作</view><slider min="0" max="3" value="{{item.value}}" data-id="{{item.id}}" activeColor="#245642" bindchange="soreness"/></view>
+    <view>疲劳 {{feedback.fatigue}} / 5</view><slider min="1" max="5" value="{{feedback.fatigue}}" activeColor="#2660ff" bindchange="fatigue"/>
+    <view class="row">疼痛或不适<switch checked="{{feedback.pain}}" color="#fa4646" bindchange="pain"/></view>
+    <view wx:for="{{sorenessRows}}" wx:key="id"><view>{{item.name}} · 酸痛 0无 / 1轻微 / 2明显 / 3影响动作</view><slider min="0" max="3" value="{{item.value}}" data-id="{{item.id}}" activeColor="#2660ff" bindchange="soreness"/></view>
     <button bindtap="saveFeedback" class="primary">保存并重新规划</button>
   </scroll-view>
 </view>

@@ -1,4 +1,5 @@
 (function(){
+ if(localBeta)return;
  const sync=MuscleSync;let authKind='login',boardTimer=null,boardVersion='',accountId=null,boardFilter='all',boardMessages=[];
  const close=()=>button(icon('x'),'close','icon-button','aria-label="关闭"');
  const title=s=>`<div class="dialog-heading"><h2>${s}</h2>${close()}</div>`;

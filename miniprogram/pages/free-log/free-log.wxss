@@ -1,9 +1,9 @@
-.choice { min-height: 88rpx; padding: 18rpx; border: 1rpx solid #aaa99e; border-radius: 5rpx; background: #fffefa; }
+.choice { min-height: 88rpx; padding: 18rpx; border: 1rpx solid #ced3dd; border-radius: 16rpx; background: #ffffff; }
 .recent-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12rpx; }
 .recent-list button { width:100%; max-width:100%; padding:14rpx 22rpx; text-align:left; word-break:break-all; }
 .dose { display:grid; grid-template-columns:44rpx minmax(0,1fr) minmax(0,1fr) 92rpx; gap:14rpx; align-items:center; margin:14rpx 0; }
 .dose input { width:100%; min-width:0; font-size:34rpx; font-weight:600; }
 .dose .link { padding:0; min-height:88rpx; font-size:24rpx; }
-.copy { width:100%; color:#245642; margin-top:24rpx; }
-.current { border-block:1rpx solid #d3d1c8; padding:10rpx 0; margin:26rpx 0; }
+.copy { width:100%; color:#2660ff; margin-top:24rpx; }
+.current { border-block:1rpx solid #e5e6eb; padding:10rpx 0; margin:26rpx 0; }
 .current .link { flex-shrink:0; }
