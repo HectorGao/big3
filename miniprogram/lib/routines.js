@@ -38,7 +38,7 @@
         }
         if(!light&&saved.reps!==original.find(x=>x.id===e.id)?.reps&&e.capacity){
           const fresh=P.prescribe(e.id,data.profile,data.history.filter(h=>h.date<=p.date),p.mode,{sets:e.sets,reps:e.reps,rir:e.rir,date:p.date,machineId:e.machineId||'default',calibrations:data.calibrations||[]});
-          e={...e,weight:fresh.weight,capacity:fresh.capacity,calibrationRequired:fresh.calibrationRequired,loadSource:fresh.loadSource||fresh.source};
+          e={...e,weight:fresh.weight,starter:fresh.starter,capacity:fresh.capacity,calibrationRequired:fresh.calibrationRequired,loadSource:fresh.loadSource||fresh.source};
           if(saved.weight!==null&&e.weight!==null)e.weight=e.loadConvention==='assistance'?Math.max(e.weight,saved.weight):Math.min(e.weight,saved.weight);
         }
         const cap=light?original.reduce((n,x)=>n+x.sets,0):data.profile.experience==='beginner'?14:24;

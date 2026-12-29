@@ -1,5 +1,6 @@
 (function () {
   const sources = [
+    {id:'RIR24',title:'2024 年余力与选重范围综述',url:'https://pubmed.ncbi.nlm.nih.gov/38563729/',note:'实际余力可辅助调重。新动作起始公斤数是产品经验值，按实际完成情况调整。'},
     {id:'AUTO21',title:'Larsen 等（2021）：负荷与训练量自我调节系统综述',url:'https://pubmed.ncbi.nlm.nih.gov/33520457/',note:'14 项研究、356 名健康参与者；支持结合 RIR/RPE 与表现调节，不验证本软件 1–5 档的百分比。'},
     {id:'READY24',title:'2024：训练前准备度自我调节范围综述',url:'https://pubmed.ncbi.nlm.nih.gov/38665139/',note:'主观准备度量表的效度证据有限；应结合热身表现和实际余力，不凭单一评分测量生理恢复。'},
     {id:'MACHINE23',title:'Haugen 等（2023）：自由重量与器械训练荟萃分析',url:'https://pubmed.ncbi.nlm.nih.gov/37582807/',note:'成人研究中未检出增肌差异；力量提升具有测试动作特异性。器械标重不能换算成三大项 PB。'},
@@ -48,7 +49,7 @@
     if(field==='weight'&&row.unit!=='秒'&&row.loadConvention!=='assistance'&&row.loadConvention!=='bodyweight') {
       const reserve=row.targetRir===undefined?2:row.targetRir;
       const reps=row.capacity?repsAtLoad(value,row.capacity,reserve):null;
-      updated.advice=!row.capacity?'尚无可靠的同动作能力基准，无法科学推算次数。请填写试重后的可控次数；不能把加重直接换成固定少做两次。':reps===null?'该重量无法在当前模型下保留目标余力。请减重，或明确填写经过试重确认的次数。':'根据同动作训练基准 '+row.capacity+' kg、保留 '+reserve+' 次余力反算；这不是精确能力保证。';
+      updated.advice=!row.capacity?'尚无可靠的同动作记录，请按实际情况填写次数。':reps===null?'该重量无法按目标余力估算次数，请减重或填写实际次数。':'根据同动作训练基准 '+row.capacity+' kg、保留 '+reserve+' 次余力反算；这不是精确能力保证。';
       updated.reps=reps===null?'':reps;
       if(reps!==null&&!actual)updated.targetReps=reps;
     }

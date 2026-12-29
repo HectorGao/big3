@@ -65,6 +65,9 @@
 .focus-target .amount { font-size: 34rpx; }
 .focus-inputs label { font-size: 29rpx; font-weight: 650; }
 .focus-inputs input { width: 100%; margin-top: 10rpx; font-size: 58rpx; font-weight: 740; height: 114rpx; border-radius: 20rpx; padding: 0 28rpx; }
+.start-hint { display: flex; align-items: center; gap: 20rpx; color: #4e5969; font-size: 26rpx; line-height: 1.5; margin: 12rpx 0 -16rpx; }
+.start-hint text { flex: 1; }
+.start-hint .link { padding: 0 4rpx; min-height: 84rpx; font-size: 27rpx; white-space: nowrap; }
 .complete-current { margin-top: 28rpx; font-size: 36rpx; font-weight: 720; min-height: 104rpx; border-radius: 20rpx; }
 .completed { margin-top: 26rpx; }
 .completed .label { color: #1a1d26; font-size: 29rpx; font-weight: 630; }

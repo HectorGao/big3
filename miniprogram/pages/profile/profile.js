@@ -14,7 +14,7 @@ Page({
  equipment(e){this.setData({'profile.equipment':e.detail.value,saved:false});},
  days(){this.setData({days:weekdays.map((name,id)=>({id,name,selected:this.data.profile.days.includes(id)}))});this.estimates();},
  estimates(){this.setData({pbRows:this.data.pbRows.map(r=>{const estimate=S.estimatePB(r.weight,r.reps,this.data.profile.weight),best=this.data.profile.estimatedPB?.[r.id];return {...r,estimate,trainingMax:S.trainingMax(this.data.profile,estimate),best,autoEstimate:best?S.estimatePB(best.weight,best.reps):null};})});},
- science(){wx.showModal({title:'计算依据',content:'1RM：Epley 与 Brzycki，适用 1–10 次接近极限记录。两公式差异不是置信区间。训练基准取低值的 90%，新手或 65 岁以上取 85%，是保守默认值，不是年龄回归模型。体重不对 PB 加成。辅助动作先试重，再用同动作记录校准。参考 ACSM 2009/2026、Schoenfeld 2017、Zourdos 2016。',showCancel:false});},
+ science(){wx.showModal({title:'计算依据',content:'1RM：Epley 与 Brzycki，适用 1–10 次接近极限记录。两公式差异不是置信区间。训练基准取低值的 90%，新手或 65 岁以上取 85%，是保守默认值，不是年龄回归模型。体重不对 PB 加成。优先用同动作、同器械实绩。新动作按器械、体重和经验给出轻负荷参考，具体公斤数是可调整的产品默认值。参考 ACSM 2009/2026、Schoenfeld 2017、Zourdos 2016。',showCancel:false});},
  input(e){this.setData({['profile.'+e.currentTarget.dataset.field]:e.detail.value,saved:false});this.estimates();},
  choice(e){this.setData({['profile.'+e.currentTarget.dataset.field]:e.currentTarget.dataset.value,saved:false});this.estimates();},
  day(e){const id=Number(e.currentTarget.dataset.id);const current=this.data.profile.days;this.setData({'profile.days':current.includes(id)?current.filter(d=>d!==id):[...current,id],saved:false});this.days();},

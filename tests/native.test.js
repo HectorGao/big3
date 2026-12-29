@@ -16,6 +16,31 @@ function page(name,app,wxOverrides={}){
  return instance;
 }
 function setup(){let raw;return {globalData:{},store:S.createStore({getStorageSync:()=>raw,setStorageSync:(k,v)=>{raw=v;}})};}
+test('native starting reference is editable without a trial, survives reopening and only saves completed sets',()=>{
+ const B=require('../miniprogram/lib/bento'),app=setup(),d=B.example();
+ d.session.sets[2].done=true;d.session.sets[3].done=true;
+ app.store.save(d);
+ const today=page('today',app);today.onShow();today.onHide();
+ const edit=(field,value)=>today.editSet({currentTarget:{dataset:{index:4,field}},detail:{value}});
+ assert.equal(today.data.focus.label,'起始参考');
+ assert.equal(today.data.focus.value,3);assert.equal(today.data.entries[4].value,3);
+ assert.equal(app.store.load().session.sets[4].weight,'');
+ edit('weight','2.5');edit('reps','11');
+ today.calibrate({currentTarget:{dataset:{id:'split'}}});
+ assert.equal(today.data.trial.weight,'2.5');
+ const before=app.store.exportRaw();
+ today.closeTrial();assert.equal(app.store.exportRaw(),before);
+ today.onShow();today.onHide();
+ assert.equal(today.data.focus.value,'2.5');
+ today.completeCurrent({currentTarget:{dataset:{index:4}}});
+ assert.equal(today.data.focus.value,2.5);assert.equal(today.data.focus.label,'上组实际');
+ today.finish();
+ const saved=app.store.load(),sets=saved.history[0].sets;
+ assert.equal(saved.session,null);assert.equal(saved.calibrations.length,0);
+ assert.equal(sets.length,5);assert.equal(sets[4].weight,2.5);
+ assert.equal(Number(sets[4].reps),11);assert.equal(sets[4].targetWeight,null);
+ assert.equal(sets[4].targetReps,10);
+});
 test('native plan folding never rewrites prescription, inputs or the active draft',()=>{
  const app=setup();app.store.save({...S.empty(),profile:{age:30,weight:75,experience:'trained',goal:'strength',days:[1,3,5],increment:2.5,pb:{squat:{weight:120,reps:1,date:P.dateKey()}}}});
  const today=page('today',app);today.chooseMode({detail:{value:2}});today.editPlan({currentTarget:{dataset:{index:0,field:'weight'}},detail:{value:'70'}});

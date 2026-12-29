@@ -30,7 +30,7 @@ function overview(){
 }
 function openPlan(date){
  const p=K.rolling(data,selectedDate).find(p=>p.date===date);if(!p)return;selectedPlan=p;
- showDialog(`<div class="row"><h2>${date} · ${p.label}</h2>${button(icon('x'),'close','icon-button','aria-label="关闭"')}</div><p class="notice">${esc(p.reason)}</p>${p.exercises.map(e=>`<div class="section"><h3>${e.name}</h3>${e.prescribedSets.map(s=>`<p>第 ${s.index} 组 · ${s.weight===null?'待试重':s.weight+' '+e.weightUnit} × ${s.reps} ${e.unit} · ${e.rir==null?'静态保持':'预计还能做 '+s.rir+' 次'} · 休息 ${s.rest} 秒</p>`).join('')}${button('查看动作','detail','link',`data-id="${e.id}"`)}</div>`).join('')}${p.lift?`<div class="form-actions">${button('查看此日训练','view-selected','outline')}${button('今天练此项目','train-selected','primary')}${button('延期','defer','outline')}${button('跳过这一天','skip-plan','outline')}</div>`:''}`);
+ showDialog(`<div class="row"><h2>${date} · ${p.label}</h2>${button(icon('x'),'close','icon-button','aria-label="关闭"')}</div><p class="notice">${esc(p.reason)}</p>${p.exercises.map(e=>`<div class="section"><h3>${e.name}</h3>${e.prescribedSets.map(s=>`<p>第 ${s.index} 组 · ${s.weight===null?(e.starter?'起始参考 '+e.starter.weight+' '+e.weightUnit:'按实际填写'):s.weight+' '+e.weightUnit} × ${s.reps} ${e.unit} · ${e.rir==null?'静态保持':'预计还能做 '+s.rir+' 次'} · 休息 ${s.rest} 秒</p>`).join('')}${button('查看动作','detail','link',`data-id="${e.id}"`)}</div>`).join('')}${p.lift?`<div class="form-actions">${button('查看此日训练','view-selected','outline')}${button('今天练此项目','train-selected','primary')}${button('延期','defer','outline')}${button('跳过这一天','skip-plan','outline')}</div>`:''}`);
 }
 function feedbackDialog(){sorenessDialog();}
 function manualDialog(){retroDialog();}
@@ -213,7 +213,7 @@ document.addEventListener('change',event=>{try{
   const index=Number(event.target.dataset.rowFlag),s=structuredClone(data.session);
   s.sets[index][event.target.dataset.flag]=event.target.checked;
   if(s.mode==='test'&&!event.target.checked)s.stopTest=true;
-  store.updateSession(s);data=store.load();syncFocusInput(index);
+  store.updateSession(s);data=store.load();render();
  }
  if(event.target.id==='max-testing'){const d=store.load();d.settings.maxTesting=event.target.checked;store.save(d);data=store.load();}
  if(event.target.id==='actual-date'){store.updateSession({...data.session,actualDate:event.target.value});data=store.load();}

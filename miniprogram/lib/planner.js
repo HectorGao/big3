@@ -61,7 +61,46 @@
       return {id,date,summary,reserve};
     });
   }
-  function prescribe(id,profile,history,mode,{sets=2,reps=10,rir=3,main=false,date=dateKey(),calibrations=[],machineId='default'}={}) {
+  // Light starting references, never a capacity estimate or a completed set.
+  // Ratios and caps are product defaults. See docs/prescription-evidence.md.
+  function startingLoad(ex,profile,mode,fatigue=2){
+    if(!ex||ex.loadConvention==='bodyweight'||!numberIn(profile?.weight,30,350)||
+       ['test','assessment','rest','manual'].includes(mode)||Number(fatigue)>=5)return null;
+    const mass=Number(profile.weight),novice=profile.experience==='beginner'||Number(profile.age)>=65;
+    const light=['recovery','deload','technique'].includes(mode)||Number(fatigue)>=3;
+    const step=Number(profile.exerciseIncrements?.[ex.id]??(ex.equipment==='哑铃' ? .5 : profile.increment??2.5));
+    if(!numberIn(step,.25,50))return null;
+    if(ex.loadConvention==='assistance'){
+      // Higher counterweight makes these movements easier.
+      const ratio=.7+(novice ? .1 : 0)+(light ? .1 : 0);
+      const weight=Number((Math.ceil((mass*ratio-1e-8)/step)*step).toFixed(2));
+      if(weight>=mass)return null;
+      return {weight,tip:'助力越大越轻松，按这台器械的标重调整。',source:'按体重和器械档位给出助力参考，实际助力取决于设备。'};
+    }
+    const bar=ex.loadConvention==='barbell-total',dumbbell=ex.equipment==='哑铃';
+    let ratio,cap,tip;
+    if(bar){
+      [ratio,cap]=['deadlift','sumo','trap-bar-deadlift'].includes(ex.id)?[.2,15]:ex.group==='push'?[.1,10]:[.15,10];
+      tip='总重包含杠铃杆。可用轻型练习杆，杆太重就换动作。';
+    }else if(dumbbell){
+      [ratio,cap]=ex.isolation?[.025,2]:ex.measurement.perSide?[.04,4]:ex.id==='goblet'?[.08,6]:[.06,5];
+      tip=ex.loadConvention==='per-hand'?'按每只哑铃记录，动作不稳时减重。':'按一只哑铃的重量记录。';
+    }else{
+      [ratio,cap]=['legpress','hack-squat','belt-squat'].includes(ex.id)?[.2,15]:
+        ex.equipment==='绳索'||ex.isolation||ex.measurement.perSide?[.06,5]:[.12,10];
+      tip='按本机标重记录，档位不合适时用更轻的一档。';
+    }
+    const raw=Math.min(mass*ratio,cap)*(novice ? .75 : 1)*(light ? .7 : 1);
+    // A large configured step is not proof that the user can lift that much.
+    let weight=Number(S.roundLoad(raw,step).toFixed(2));
+    if(weight<=0){
+      weight=Number((S.roundLoad(raw,.5)||S.roundLoad(raw,.25)).toFixed(2));
+      if(weight<=0)return null;
+      tip='参考值低于常用档位，若无合适的轻器械可换动作。';
+    }
+    return {weight,tip,source:'按动作、体重、经验和器械档位给出的轻负荷参考。'+tip};
+  }
+  function prescribe(id,profile,history,mode,{sets=2,reps=10,rir=3,main=false,date=dateKey(),calibrations=[],machineId='default',fatigue=2}={}) {
     const ex=C.byId(id);if(!ex)throw Error('未知动作');
     const increment=Number(profile.exerciseIncrements?.[id]||(ex.equipment==='哑铃'?0.5:profile.increment));
     const effort=mode==='recovery'?5:mode==='technique'||mode==='deload'?Math.max(4,rir):rir;
@@ -72,7 +111,7 @@
     const trials=calibrations.filter(t=>t.exercise===id&&t.accepted&&t.quality&&t.date<=date&&daysBetween(date,t.date)<=60&&compatibleLoad(t,ex,machineId)).sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
     const latestAttempt=history.filter(r=>r.date<=date&&daysBetween(date,r.date)<=7&&r.sets.some(s=>s.exercise===id&&s.done&&compatibleLoad(s,ex,machineId))).sort((a,b)=>b.date.localeCompare(a.date))[0];
     const failedAttempt=latestAttempt?.sets.some(s=>s.exercise===id&&s.done&&(s.success===false||s.quality===false));
-    let capacity=null,weight=bodyweight?0:null,source=bodyweight?'自重动作：以姿势、幅度和难度控制，不自动加公斤数':'待试重：没有可靠的同动作、同器械负荷';
+    let capacity=null,weight=bodyweight?0:null,source=bodyweight?'自重动作：以姿势、幅度和难度控制，不自动加公斤数':'缺少可比记录，按实际可控重量填写。';
     const pb=profile.pb[id],estimate=pb&&daysBetween(date,pb.date)>=0&&daysBetween(date,pb.date)<=180?S.estimatePB(pb.weight,pb.reps):null;
     let recent=trials[0]&&(!prior[0]||trials[0].date>=prior[0].date)?trials[0]:rows[0];
     if(main&&recent&&estimate&&Number(recent.weight)>estimate.high*1.2){recent=null;source='异常高成绩需核实；暂不提高处方';}
@@ -89,7 +128,7 @@
           if(estimate&&reps<=10&&reps+effort<=15){
             capacity=S.trainingMax(profile,estimate);weight=S.loadForReps(capacity,reps,effort,increment);
             source='近期同动作组缺少可靠的次数换算依据；采用 '+pb.date+' 同主项 PB/e1RM 的保守训练基准，热身后确认';
-          }else source='目标次数变化，原记录不足以可靠换算；需重新试重';
+          }else source='目标次数变化，请按实际可控重量填写。';
         }
         const stable=prior.length>=2&&prior.slice(0,2).every(r=>{
           const done=eligibleRows(r),target=done[0]?.targetSetCount;
@@ -114,8 +153,13 @@
         source+='；低负荷日';
       }
     }
+    if(weight===0&&!bodyweight&&!assistance&&(Number(recent?.weight)>0||estimate)){
+      weight=null;source+='。减量后不足一档，请按可控的轻负荷填写或换动作。';
+    }
     const calibrationRequired=weight===null;
-    return {...ex,sets,reps,weight,capacity:capacity?Math.round(capacity*10)/10:null,rir:ex.measurement.kind==='duration'?null:effort,source,loadSource:source,calibration:calibrationRequired,calibrationRequired,machineId,increment,rest:main?mode==='intensity'?240:180:ex.isolation?90:120,main};
+    const starter=calibrationRequired&&!failedAttempt&&!recent&&!estimate?startingLoad(ex,profile,mode,fatigue):null;
+    if(starter)source=starter.source;
+    return {...ex,sets,reps,weight,starter,capacity:capacity?Math.round(capacity*10)/10:null,rir:ex.measurement.kind==='duration'?null:effort,source,loadSource:source,calibration:calibrationRequired,calibrationRequired,machineId,increment,rest:main?mode==='intensity'?240:180:ex.isolation?90:120,main};
   }
   const freeSetLimit=20;
   function recentExercises(history,date=dateKey()) {
@@ -164,7 +208,7 @@
         if(row.machineId!=null&&(typeof row.machineId!=='string'||!row.machineId.trim()||row.machineId.length>80))return '器械名称应为 1–80 个字符。';
       }
     }
-    if(r.sets.some(s=>s.done&&s.calibrationRequired))return '待试重不能作为实际工作组保存。';
+    if(r.sets.some(s=>s.done&&s.calibrationRequired))return '请填写实际完成的重量和次数。';
     if(r.sets.some(s=>s.done&&s.skipped))return '放弃的组不能计入已完成训练。';
     if(r.completed && !r.sets.some(s=>s.exercise===r.lift&&s.done)) return '完成主项后才能推进周期。';
     if(r.sets.some(s=>s.rir!==null&&s.rir!==undefined&&(!numberIn(s.rir,0,5)||!Number.isInteger(Number(s.rir)))))return '每组剩余次数需为 0–5 或留空。';
@@ -222,6 +266,7 @@
       key:e.id+'-'+i,exercise:e.id,name:e.name,unit:e.unit,weightUnit:e.weightUnit,
       loadConvention:e.loadConvention,machineId:e.machineId,measurement:e.measurement,
       calibrationRequired:!!e.calibrationRequired,selectionReason:e.selectionReason,
+      ...(e.calibrationRequired?{starter:e.starter||null}:{}),
       doseReason:e.doseReason,loadSource:e.loadSource,index:i+1,
       weight:e.weight===null?'':e.weight,targetWeight:e.weight,targetSetCount:e.sets,
       reps:e.reps,targetReps:e.reps,capacity:e.capacity||null,targetRir:e.rir,
@@ -234,6 +279,6 @@
     if(plan.exercises.some(e=>!C.byId(e.id)||!numberIn(e.sets,1,8)||!Number.isInteger(Number(e.sets))||!numberIn(e.reps,1,300)||!Number.isInteger(Number(e.reps))||!(e.calibrationRequired&&e.weight===null)&&!numberIn(e.weight,0,600)))throw new Error('请填写有效重量、1–8 组和有效次数，再开始训练。');
     return {id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),date:plan.date,lift:plan.lift,mode:plan.mode,researchContext:plan.researchContext?JSON.parse(JSON.stringify(plan.researchContext)):null,completed:false,rpe:7,sets:plan.exercises.flatMap(workSets),deadline:0};
   }
-  const api={modes,recordName,dateKey,validDate,daysBetween,validateProfile,estimateMax,validateRecord,makePlan,planView,upcoming,createSession,workSets,setTargetText,actualSetText,prescribe,compatibleLoad,exerciseHistory,freeSetLimit,recentExercises};
+  const api={modes,recordName,dateKey,validDate,daysBetween,validateProfile,estimateMax,validateRecord,makePlan,planView,upcoming,createSession,workSets,setTargetText,actualSetText,prescribe,startingLoad,compatibleLoad,exerciseHistory,freeSetLimit,recentExercises};
   if(typeof module!=='undefined')module.exports=api;else globalThis.MusclePlanner=api;
 })();

@@ -106,7 +106,7 @@
     <view class="section-title">{{detail.date}} · {{detail.label}}</view><view class="notice">{{detail.reason}}</view>
     <view wx:for="{{detail.exercises}}" wx:key="id" class="section">
       <view class="exercise-name">{{item.name}}</view>
-      <view wx:for="{{item.prescribedSets}}" wx:for-item="set" wx:key="index">第{{set.index}}组 · {{set.weight===null?'待试重':set.weight+' '+item.weightUnit}} × {{set.reps}} {{item.unit}} · {{set.rir===null?'保持姿势':'预计还能做 '+set.rir+' 次'}} · {{set.rest}}秒</view>
+      <view wx:for="{{item.prescribedSets}}" wx:for-item="set" wx:key="index">第{{set.index}}组 · {{set.weight===null?(item.starter?'起始参考 '+item.starter.weight+' '+item.weightUnit:'按实际填写'):set.weight+' '+item.weightUnit}} × {{set.reps}} {{item.unit}} · {{set.rir===null?'保持姿势':'预计还能做 '+set.rir+' 次'}} · {{set.rest}}秒</view>
     </view>
     <view wx:if="{{detail.lift}}">
       <button bindtap="train" class="primary space">今天练此项目</button>

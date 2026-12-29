@@ -61,22 +61,22 @@ function bentoChart(trends,initial){
   </div>`;
 }
 function bentoWorkout(session){
- const f=Bento.focus(session),r=session.sets[f.index],past=session.date!==P.dateKey();
+ const f=Bento.focus(session,data),r=session.sets[f.index],past=session.date!==P.dateKey();
  const title=r?`<h2>${esc(f.name)}</h2><strong class="focus-index">第 ${esc(f.number)} 组</strong>`:
   `<h2>${f.skipped?'已处理所有组':'本次训练已完成'}</h2>`;
  const timer=`<div class="focus-timer" id="timer" hidden>
    <div><span>组间休息</span>${button('跳过','skip','link','aria-label="结束休息"')}</div>
    <strong id="timer-value" role="timer">00:00</strong><div class="rest-actions">
    ${button('−15 秒','adjust-rest','','data-seconds="-15"')}${button('+15 秒','adjust-rest','','data-seconds="15"')}</div></div>`;
- const target=r?`<div class="focus-target"><span>目标</span><strong>${esc(f.load)}</strong>${f.amount?`<b>× ${esc(f.amount)}</b>`:''}</div>`:'';
+ const target=r?`<div class="focus-target"><span>${esc(f.label)}</span><strong>${esc(f.load)}</strong>${f.amount?`<b>× ${esc(f.amount)}</b>`:''}</div>`:'';
  const input=(name,field,value)=>`<label>${name}<input type="number" inputmode="${field==='weight'?'decimal':'numeric'}" min="${field==='weight'?0:1}" step="${field==='weight'?'any':1}" max="${field==='weight'?600:300}" data-current="${field}" data-index="${f.index}" value="${esc(value)}"></label>`;
  let fields='';
  if(past)fields='<p class="notice">训练草稿已跨日，请保存已完成组或放弃，再重新评估今天的计划。</p>';
- else if(r&&f.needsLoad)fields=`<p class="notice">还没有可靠的工作重量，试重后再记录。</p><div class="load-options">
-   ${button('先试重','focus-trial','primary',`data-id="${f.exercise}"`)}${button('直接填写','focus-direct','outline',`data-id="${f.exercise}"`)}</div>`;
+ else if(r&&f.blocked)fields=`<p class="notice warning">${esc(f.tip)}</p>`;
  else if(r)fields=`<div class="focus-inputs">
-   ${input(f.weightUnit==='杠铃总重 kg'?'实际重量 kg':esc(f.weightUnit),'weight',r.weight)}
-   ${input(f.unit==='次'?'实际次数':'实际量 · '+esc(f.unit),'reps',r.reps)}</div>
+   ${input(f.weightUnit==='杠铃总重 kg'?'实际重量 kg':esc(f.weightUnit),'weight',f.value)}
+   ${input(f.unit==='次'?'实际次数':f.unit==='次/侧'?'每侧次数':'保持秒数','reps',r.reps)}</div>
+   ${f.needsLoad?`<div class="start-hint"><span>${esc(f.tip)}</span>${button('记录试重','focus-trial','link',`data-id="${f.exercise}"`)}</div>`:''}
    <p class="focus-advice">${esc(r.advice||'')}</p>
    ${button(icon('check')+'完成本组','complete-current','primary complete-current',`data-index="${f.index}"`)}`;
  const rows=f.completed.map(s=>`<li><span>${esc(s.name)} 第 ${esc(s.index)} 组</span><b>${esc(s.dose)}</b>${s.valid?icon('check'):'<small>已标记</small>'}</li>`).join('');
@@ -88,17 +88,35 @@ function bentoWorkout(session){
   ${button('结束并保存','focus-finish',r?'link':'primary')}
  </section>`;
 }
+// Invalidate values carried from the reopened set without replacing the active input.
+function refreshReopenedExercise(section,index){
+ let first;
+ section.querySelectorAll('[data-set][data-field="weight"]').forEach(input=>{
+  const i=Number(input.dataset.set),row=data.session.sets[i];
+  if(row.done||row.skipped)return;
+  const entry=Bento.loadEntry(data.session,i,data);
+  if(!first)first=row.calibrationRequired?entry.label+' · '+entry.load:'重量记录方式';
+  if(i<index)return;
+  if(i!==index&&row.calibrationRequired)input.value=entry.value;
+  const target=input.closest('.set-row').querySelector('.set-target');
+  target.querySelector('strong').textContent=(entry.label==='目标'?'本组目标':entry.label)+' · '+entry.target;
+  const source=target.querySelector('details p');
+  if(source)source.textContent=entry.source||'';
+ });
+ const summary=section.querySelector('.load-entry>span');
+ if(summary&&first)summary.textContent=first;
+}
 // Mirror the existing row editor without re-rendering it during a blur or swallowing a tap.
 function syncFocusInput(index){
  const pane=app.querySelector('.focus-pane');
  if(!pane)return;
- const row=data.session.sets[index],focus=Bento.focus(data.session);
+ const row=data.session.sets[index],focus=Bento.focus(data.session,data);
  if(row.done||focus.index!==Number(pane.querySelector('[data-current]')?.dataset.index??-1)){
    pane.outerHTML=bentoWorkout(data.session);globalThis.lucide?.createIcons();tick();return;
  }
  if(focus.index!==index)return;
  pane.querySelectorAll('[data-current]').forEach(input=>{
-   if(document.activeElement!==input)input.value=row[input.dataset.current];
+   if(document.activeElement!==input)input.value=input.dataset.current==='weight'?focus.value:row[input.dataset.current];
  });
  const advice=pane.querySelector('.focus-advice');if(advice)advice.textContent=row.advice||'';
 }
@@ -132,5 +150,4 @@ document.addEventListener('click',e=>{
  if(action==='agenda-resume')app.querySelector('[data-action="resume"]').click();
  if(action==='focus-finish')app.querySelector('[data-action="finish"]').click();
  if(action==='focus-trial')calibrationDialog(el.dataset.id);
- if(action==='focus-direct')directLoadDialog(el.dataset.id);
 });

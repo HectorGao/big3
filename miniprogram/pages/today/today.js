@@ -45,7 +45,8 @@ Page({
   }
   const title=active?'逐组记录':'今日训练';
   if(this.navTitle!==title){getApp().title?.(title);this.navTitle=title;}
-  this.setData({previousByRow,focus:active?Bento.focus(d.session):null,setTargets:active?d.session.sets.map(P.setTargetText):[]});
+  this.loadContext={profile:d.profile,feedback:d.feedback.filter(f=>f.date===viewDate),calibrations:d.calibrations.filter(t=>t.date===viewDate)};
+  this.setData({previousByRow,...this.entryView(active?d.session:null)});
   const lift=active?d.session.lift:this.data.lift,item=C.lifts.find(l=>l.id===lift);
   const readiness=K.feedback(d,viewDate)||{fatigue:2,pain:false,soreness:{}};
   let plan=this.data.viewFrozen&&d.session?K.frozenPlan(d.session):K.prescription(d,lift,viewDate,readiness,{mode:this.data.freeMode||undefined});
@@ -58,7 +59,10 @@ Page({
   const timeMinutes=d.session&&(active||this.data.viewFrozen)?d.session.availableMinutes||0:d.settings.timeByDate?.[viewDate]||0;
   this.setData({timeIndex:K.timeBudgets.indexOf(timeMinutes),allPlanCollapsed:plan.exercises.length>0&&plan.exercises.every(e=>this.data.foldedExercises[e.id]),lift,readiness,selected:item.muscles,side:lift==='deadlift'?'back':'front',session:d.session,plan,testStatus:K.testStatus(d,lift,viewDate,readiness),upcoming:K.rolling(d,viewDate).filter(p=>p.exercises.length).slice(0,5).map(p=>({...p,name:C.lifts.find(l=>l.id===p.lift).name+' · '+p.label})),error:'',date:P.dateKey(),viewDate,sessionLabel:active?K.labels[d.session.mode]:'',sessionMeasure:active&&d.session.sets.some(s=>s.unit==='秒')?'完成量':'次数'});this.tick();
  }catch(e){this.setData({error:e.message});}},
- showLoadSource(e){const row=this.data.session.sets[e.currentTarget.dataset.index];wx.showModal({title:'重量来源',content:row.loadSource||row.source,showCancel:false});},
+ entryView(session){
+  return {focus:Bento.focus(session,this.loadContext),entries:session?session.sets.map((_,i)=>Bento.loadEntry(session,i,this.loadContext)):[]};
+ },
+ showLoadSource(e){wx.showModal({title:'重量来源',content:this.data.entries[e.currentTarget.dataset.index].source,showCancel:false});},
  openPrevious(e){const detail=this.data.previousByRow[e.currentTarget.dataset.index];if(detail?.records.length)this.setData({previousDetail:detail});},
  closePrevious(){this.setData({previousDetail:null});},
  changeLift(e){this.setData({viewFrozen:false,lift:e.currentTarget.dataset.id,showSession:false});this.refresh();},
@@ -77,15 +81,23 @@ Page({
  start(){try{const d=getApp().store.load();const fresh=K.prescription(d,this.data.lift,this.data.selectedDate,this.data.readiness,{mode:this.data.freeMode||undefined});if(d.session)throw new Error('已有进行中的训练');if(fresh.exercises.length&&fresh.mode===this.data.plan.mode&&fresh.date===this.data.plan.date){fresh.exercises=this.data.plan.exercises;fresh.exerciseBackups=this.data.plan.exerciseBackups;}if(!fresh.canStart)throw Error('只能在实际训练日期重新评估后开始');const save=()=>{d.session=K.session(fresh);if(fresh.mode==='test')d.session.protectionConfirmed=true;getApp().store.save(d);this.setData({showSession:true});this.refresh();wx.pageScrollTo?.({scrollTop:0,duration:0});};if(fresh.mode==='test')wx.showModal({title:'确认测试保护',content:'已有保护者或安全杆，无疼痛，且热身动作稳定？不满足请取消。',success:r=>{if(r.confirm){try{save();}catch(e){this.setData({error:e.message});}}}});else save();}catch(e){this.setData({error:e.message});}},
  toggleExercise(e){const id=e.currentTarget.dataset.id,foldedExercises={...this.data.foldedExercises,[id]:!this.data.foldedExercises[id]};this.setData({foldedExercises,allPlanCollapsed:this.data.plan.exercises.every(e=>foldedExercises[e.id])});},
  toggleAllExercises(){const closed=!this.data.allPlanCollapsed,foldedExercises={...this.data.foldedExercises};for(const e of this.data.plan.exercises)foldedExercises[e.id]=closed;this.setData({foldedExercises,allPlanCollapsed:closed});},
- editPlan(e){if(this.data.viewFrozen)return;const {index,field}=e.currentTarget.dataset;const plan=JSON.parse(JSON.stringify(this.data.plan));const ex=plan.exercises[index];plan.exercises[index]=S.reviseSet({...ex,targetRir:ex.rir},field,e.detail.value);this.setData({plan:K.timedPlan(plan)});},
- editSet(e){const {index,field}=e.currentTarget.dataset;const session=JSON.parse(JSON.stringify(this.data.session));session.sets[index]=S.reviseSet(session.sets[index],field,e.detail.value);this.setData({session,focus:Bento.focus(session)});try{getApp().store.updateSession(session);this.setData({error:''});}catch(error){this.setData({error:error.message});}},
+ editPlan(e){if(this.data.viewFrozen)return;const {index,field}=e.currentTarget.dataset;const plan=JSON.parse(JSON.stringify(this.data.plan));const ex=plan.exercises[index];const original=field==='weight'&&ex.calibrationRequired?ex.starter?.weight:ex[field];
+  if(String(original??'')===e.detail.value)return;
+  plan.exercises[index]=Bento.editPlan(ex,field,e.detail.value);this.setData({plan:K.timedPlan(plan)});},
+ editSet(e){const {index,field}=e.currentTarget.dataset;const session=JSON.parse(JSON.stringify(this.data.session));session.sets[index]=Bento.editSet(session.sets[index],field,e.detail.value);this.setData({session,...this.entryView(session)});try{getApp().store.updateSession(session);this.setData({error:''});}catch(error){this.setData({error:error.message});}},
  setRir(e){const session=JSON.parse(JSON.stringify(this.data.session));const value=Number(e.detail.value);session.sets[e.currentTarget.dataset.index].rir=value===0?null:value-1;try{this.persist(session);}catch(error){this.setData({error:error.message});}},
- persist(session){getApp().store.updateSession(session);this.setData({session,focus:Bento.focus(session),setTargets:session.sets.map(P.setTargetText),error:''});},
+ persist(session){getApp().store.updateSession(session);this.setData({session,...this.entryView(session),error:''});},
  completeCurrent(e){
   if(this.data.focus.index!==Number(e.currentTarget.dataset.index)||this.data.focus.index<0)return;
   this.toggleSet(e);
  },
- toggleSet(e){try{const session=JSON.parse(JSON.stringify(this.data.session));if(session.date!==P.dateKey())throw new Error('这份训练草稿已跨日，请先保存已完成组或放弃，再重新评估今天的计划。');const row=session.sets[e.currentTarget.dataset.index];if(row.skipped)throw Error('请先恢复该组');if(!row.done){if(row.calibrationRequired)throw Error('请先确认试重，不能将未知重量保存为工作组');const check={...session,completed:false,sets:[{...row,done:true}]};const error=P.validateRecord(check);if(error)throw new Error('先填写本组实际重量与次数。自重动作填 0 kg。');}row.done=!row.done;session.deadline=row.done?Date.now()+row.rest*1000:0;this.persist(session);this.tick();}catch(e){this.setData({error:e.message});}},
+ toggleSet(e){
+  try{
+   const d=getApp().store.load();
+   this.persist(Bento.toggleSet(this.data.session,Number(e.currentTarget.dataset.index),d));
+   this.tick();
+  }catch(error){this.setData({error:error.message});}
+ },
  setRpe(e){try{const session={...this.data.session,rpe:Number(e.detail.value)};this.persist(session);}catch(e){this.setData({error:e.message});}},
  tick(){const deadline=this.data.session&&this.data.session.deadline;const remaining=deadline?Math.max(0,Math.ceil((deadline-Date.now())/1000)):0;this.setData({remaining,timerText:Bento.clock(remaining)});},
  adjustTimer(e){
@@ -221,11 +233,11 @@ Page({
   }catch(error){this.closeLiveSwap();this.refresh();this.setData({error:error.message});}
  },
  skipSet(e){try{getApp().store.updateSession(this.data.session);getApp().store.skipSet(this.data.session.id,this.data.session.sets[e.currentTarget.dataset.index].key);this.refresh();}catch(error){this.setData({error:error.message});}},
- directLoad(e){const row=this.data.session.sets.find(r=>r.exercise===e.currentTarget.dataset.id&&!r.done&&!r.skipped);if(row)this.setData({manualLoad:{exercise:row.exercise,weight:row.weight,reps:row.reps,machineId:row.machineId==='default'?'':row.machineId||''},loadExercise:C.byId(row.exercise)});},
+ directLoad(e){const row=this.data.session.sets.find(r=>r.exercise===e.currentTarget.dataset.id&&!r.done&&!r.skipped);if(row)this.setData({manualLoad:{exercise:row.exercise,weight:this.data.entries[this.data.session.sets.indexOf(row)].value,reps:row.reps,machineId:row.machineId==='default'?'':row.machineId||''},loadExercise:C.byId(row.exercise)});},
  loadField(e){this.setData({['manualLoad.'+e.currentTarget.dataset.field]:e.detail.value});},
  closeLoad(){this.setData({manualLoad:null});},
  saveLoad(){try{getApp().store.updateSession(this.data.session);getApp().store.chooseLoad(this.data.session.id,this.data.manualLoad.exercise,this.data.manualLoad);this.setData({manualLoad:null});this.refresh();}catch(error){this.setData({error:error.message});}},
- calibrate(e){const row=this.data.session.sets.find(r=>r.exercise===e.currentTarget.dataset.id&&!r.done&&!r.skipped);if(row)this.setData({trial:{exercise:row.exercise,weight:'',reps:row.targetReps,rir:row.targetRir??3,quality:false,increment:getApp().store.load().profile.exerciseIncrements?.[row.exercise]||(C.byId(row.exercise).equipment==='哑铃'?0.5:getApp().store.load().profile.increment),machineId:row.machineId==='default'?'':row.machineId||''},trialExercise:C.byId(row.exercise)});},
+ calibrate(e){const row=this.data.session.sets.find(r=>r.exercise===e.currentTarget.dataset.id&&!r.done&&!r.skipped);if(row)this.setData({trial:{exercise:row.exercise,weight:this.data.entries[this.data.session.sets.indexOf(row)].value,reps:row.reps,rir:row.targetRir??3,quality:false,increment:getApp().store.load().profile.exerciseIncrements?.[row.exercise]||(C.byId(row.exercise).equipment==='哑铃'?0.5:getApp().store.load().profile.increment),machineId:row.machineId==='default'?'':row.machineId||''},trialExercise:C.byId(row.exercise)});},
  trialField(e){this.setData({['trial.'+e.currentTarget.dataset.field]:e.detail.value});},
  closeTrial(){this.setData({trial:null});},
  saveTrial(){try{const result=getApp().store.calibrate(this.data.session.id,this.data.trial.exercise,this.data.trial);this.setData({trial:null});this.refresh();wx.showModal({title:result.trial.accepted?'试重已确认':'试重建议',content:result.trial.advice,showCancel:false});}catch(e){this.setData({error:e.message});}},

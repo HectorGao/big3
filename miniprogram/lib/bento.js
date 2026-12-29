@@ -2,6 +2,7 @@
 (function(){
  const C=typeof module!=='undefined'?require('./catalog'):globalThis.MuscleCatalog;
  const P=typeof module!=='undefined'?require('./planner'):globalThis.MusclePlanner;
+ const S=typeof module!=='undefined'?require('./science'):globalThis.MuscleScience;
  const K=typeof module!=='undefined'?require('./coach'):globalThis.MuscleCoach;
  const Store=typeof module!=='undefined'?require('./store'):globalThis.MuscleStore;
  const liftName=id=>C.lifts.find(l=>l.id===id).name;
@@ -43,7 +44,78 @@
    height:peak&&w.volume?Math.max(1,w.volume/(4*step)*100):0,label:i===7?'近7天':(7-i)+'周前'
   }))};
  }
- function focus(session){
+ // Keep the editable suggestion separate from the saved weight and the original target.
+ // Beta 1 drafts lack starter. Reconstruct their view without migrating the archive.
+ function loadEntry(session,index,data={}){
+  const row=session.sets[index],ex=C.byId(row.exercise);
+  let value=row.weight,label='目标',weight=row.targetWeight,tip='',source=row.loadSource||row.source;
+  const pending=row.calibrationRequired&&!row.done&&!row.skipped;
+  if(pending){
+   const feedback=data.feedback?.find(f=>f.date===session.date);
+   const fatigue=Math.max(Number(session.readiness?.fatigue||1),Number(feedback?.fatigue||1));
+   const trials=(data.calibrations||[]).filter(t=>t.date===session.date&&t.exercise===row.exercise);
+   const blocked=session.readiness?.pain||feedback?.pain||fatigue>=5||trials.some(t=>!t.quality||t.rir===0);
+   const prior=session.sets.slice(0,index).reverse().find(s=>s.exercise===row.exercise&&s.done&&!s.skipped&&
+     !s.warmup&&!s.calibration&&P.compatibleLoad(s,ex,row.machineId||'default'));
+   const canSuggest=!blocked&&session.date===P.dateKey()&&!session.retrospective&&
+      !['test','assessment'].includes(session.mode)&&!trials.length;
+   const reference=canSuggest&&row.starter!==null?
+     P.startingLoad(ex,{...data.profile,...session.researchContext?.profile},session.mode,fatigue):null;
+   if(canSuggest&&prior&&prior.success!==false&&prior.quality!==false&&
+      Number(prior.reps)>=Number(row.targetReps)&&(prior.rir==null||Number(prior.rir)>=Number(row.targetRir||2))){
+    label='上组实际';weight=Number(prior.weight);tip='沿用上一组重量，可直接修改。';source=tip;
+   }else if(reference&&!prior){
+    label='起始参考';weight=reference.weight;tip=reference.tip;source=reference.source;
+   }else{
+    label='实际填写';weight=null;
+    tip=blocked?'今天暂停该动作，保留已完成的记录。':prior?'上组未达预期，按实际情况减量或结束。':'按实际可控重量和完成量填写。';
+    source=tip;
+   }
+   if((value===''||value==null)&&!row.weightEdited&&weight!=null)value=weight;
+   if(blocked)return {value:'',label,load:'暂停',target:'暂停该动作',tip,source,blocked:true};
+  }else if(weight==null&&row.done&&!row.calibrationId){
+   const target=P.actualSetText(row),[load,amount]=target.split(' × ');
+   return {value,label:'实际完成',load,amount,target,tip,source};
+  }else if(weight==null){
+   label=row.calibrationId?'已确认':'自选重量';
+   weight=row.confirmedTargetWeight??row.userSelectedWeight??row.weight;
+  }
+  const target=P.setTargetText({...row,targetWeight:weight});
+  const [load,amount]=target.split(' × ');
+  return {value,label,load:weight==null||weight===''?'自选':load,amount:amount||'',
+    target:weight==null||weight===''?(amount||'按实际填写'):target,tip,source};
+ }
+ function editSet(row,field,value){
+  if(!row.calibrationRequired&&row.entryMode!=='inline')return S.reviseSet(row,field,value);
+  const next={...row,[field]:value,rir:null,done:false,advice:''};
+  if(row.entryMode==='inline'&&!row.calibrationId)next.calibrationRequired=true;
+  if(field==='weight')next.weightEdited=true;
+  return next;
+ }
+ function editPlan(ex,field,value){
+  if(field!=='weight'||(!ex.calibrationRequired&&!ex.manualStart))return S.reviseSet({...ex,targetRir:ex.rir},field,value);
+  const manual=value!==''&&value!=null;
+  const source=manual?'自选计划重量，按实际余力调整。':ex.starter?.source||'请按实际可控重量填写。';
+  return {...ex,weight:manual?value:null,calibrationRequired:!manual,manualStart:manual,loadSource:source,source,advice:''};
+ }
+ function toggleSet(session,index,data){
+  if(session.date!==P.dateKey())throw Error('这份训练草稿已跨日，请先保存已完成组或放弃，再重新评估今天的计划。');
+  const row={...session.sets[index]};
+  if(row.skipped)throw Error('请先恢复该组');
+  if(!row.done&&row.calibrationRequired){
+   const entry=loadEntry(session,index,data);
+   if(entry.blocked)throw Error(entry.tip);
+   if(entry.value==null||String(entry.value).trim()==='')throw Error('请填写本组实际重量。');
+   row.weight=Number(entry.value);row.entryMode='inline';row.calibrationRequired=false;
+   row.source=row.loadSource='完成本组时确认的实际重量';
+  }
+  row.done=!row.done;
+  if(!row.done&&row.entryMode==='inline'&&!row.calibrationId)row.calibrationRequired=true;
+  if(row.done&&P.validateRecord({...session,completed:false,sets:[row]}))throw Error('请填写本组实际重量与次数。自重动作填 0 kg。');
+  const sets=session.sets.slice();sets[index]=row;
+  return {...session,sets,deadline:row.done?Date.now()+row.rest*1000:0};
+ }
+ function focus(session,data){
   if(!session)return null;
   const index=session.sets.findIndex(row=>!row.done&&!row.skipped);
   const done=session.sets.filter(row=>row.done),row=session.sets[index];
@@ -52,8 +124,8 @@
   const result={index,completed,done:done.length,total:session.sets.length,skipped:session.sets.filter(r=>r.skipped).length};
   if(!row)return result;
   const exercise=C.byId(row.exercise);
-  const [load,amount]=P.setTargetText(row).split(' × ');
-  return {...result,exercise:row.exercise,name:exercise.name,number:row.index,load,amount:amount||'',
+  const entry=loadEntry(session,index,data);
+  return {...result,...entry,exercise:row.exercise,name:exercise.name,number:row.index,
    weightUnit:row.weightUnit||exercise.weightUnit,unit:row.unit||exercise.unit,
    needsLoad:!!row.calibrationRequired};
  }
@@ -97,6 +169,6 @@
    return store.load();
   }};
  }
- const api={actualDate,calendarDate,dashboard,chart,focus,clock,localStore,example};
+ const api={actualDate,calendarDate,dashboard,chart,loadEntry,editSet,editPlan,toggleSet,focus,clock,localStore,example};
  if(typeof module!=='undefined')module.exports=api;else globalThis.MuscleBento=api;
 })();

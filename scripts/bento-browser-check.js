@@ -87,11 +87,76 @@ async function layout(p){
    assert.equal((await state(p)).session.deadline,edited.deadline+15000);
    await action(p,'skip').click();assert.equal(await p.locator('#timer').isVisible(),false);
    await action(p,'complete-current').click();
-   await action(p,'focus-direct').click();await p.locator('#direct-load-form').waitFor();
-   await p.locator('#detail [data-action="close"]').click();
+   if(width===390){
+    // Existing beta.1 draft, before the introduction of starter metadata.
+    await p.evaluate(key=>{
+     const d=JSON.parse(localStorage.getItem(key));
+     d.session.sets=d.session.sets.map(({starter,...r})=>r);
+     localStorage.setItem(key,JSON.stringify(d));
+    },key);
+    await p.reload();
+   }
+   const weight=p.locator('[data-current="weight"]'),reps=p.locator('[data-current="reps"]');
+   const detail=p.locator('[data-set="4"][data-field="weight"]');
+   assert.match(await p.locator('.focus-target').innerText(),/起始参考[\s\S]*3 kg\/只/);
+   assert.doesNotMatch(await p.locator('#app').innerText(),/先试重|待试重|重量待定|先示重/);
+   assert.equal(await weight.inputValue(),'3');assert.equal(await reps.inputValue(),'10');
+   assert.equal(await detail.inputValue(),'3');assert.equal((await state(p)).session.sets[4].weight,'');
+   await p.evaluate(()=>window.scrollTo(0,0));
+   await layout(p);await shot(p,'starter-'+width);
+   if(width<=390){
+    const done=await action(p,'complete-current').boundingBox(),nav=await p.locator('#nav').boundingBox();
+    assert.ok(done.height>=44&&done.y+done.height<=nav.y,'Complete remains above navigation at '+width);
+   }
+   await action(p,'focus-trial').click();
+   const trial=p.locator('#calibration-form');
+   assert.equal(await trial.locator('[name="weight"]').inputValue(),'3');
+   if(width===768){
+    await trial.locator('[name="weight"]').fill('2.5');await trial.locator('[name="quality"]').check();
+    await trial.locator('button[type="submit"]').click();
+    assert.equal((await state(p)).calibrations.length,1);assert.equal(await weight.inputValue(),'2.5');
+    assert.equal((await state(p)).session.sets.filter(s=>s.done).length,4);
+   }else{
+    const beforeCancel=await state(p);
+    await p.locator('#detail [data-action="close"]').click();
+    assert.deepEqual(await state(p),beforeCancel,'Cancelling an optional trial preserves the entire draft');
+   }
+   const recordWorkingSet=width===390||width===1280;
+   if(recordWorkingSet){
+    await weight.fill('');await p.reload();assert.equal(await weight.inputValue(),'');
+    await action(p,'complete-current').click();
+    assert.equal((await state(p)).session.sets.filter(s=>s.done).length,4);
+    await weight.fill('2.5');assert.equal(await detail.inputValue(),'2.5');
+    assert.equal(await reps.inputValue(),'10');
+    await reps.fill('11');await p.reload();assert.equal(await weight.inputValue(),'2.5');
+    await action(p,'complete-current').click();
+    assert.equal(await weight.inputValue(),'2.5');assert.match(await p.locator('.focus-target').innerText(),/上组实际/);
+    const stored=await state(p),set=stored.session.sets[4];
+    assert.equal(stored.calibrations.length,0);assert.equal(Number(set.weight),2.5);
+    const quality=p.locator('[data-row-flag="4"][data-flag="quality"]');
+    const next=p.locator('[data-set="5"][data-field="weight"]');
+    await quality.uncheck();
+    assert.equal(await weight.inputValue(),'');assert.equal(await next.inputValue(),'');
+    await quality.check();
+    assert.equal(await weight.inputValue(),'2.5');assert.equal(await next.inputValue(),'2.5');
+    assert.equal(Number(set.reps),11);assert.equal(set.targetWeight,null);
+    const setSummary=p.locator('.set-row').filter({has:detail}).locator('.set-target strong');
+    assert.match(await setSummary.innerText(),/实际完成 · 2.5 kg\/只 × 11 次\/侧/);
+    assert.equal(stored.session.sets[5].weight,'');assert.equal(stored.session.sets[5].done,false);
+    // Reopening a completed row invalidates the value copied from it.
+    await detail.fill('2');
+    assert.equal(await weight.inputValue(),'2');
+    assert.equal(await next.inputValue(),'3');
+    assert.match(await setSummary.innerText(),/起始参考/);
+    assert.match(await p.locator('.set-row').filter({has:next}).locator('.set-target strong').innerText(),/起始参考 · 3 kg/);
+    await action(p,'complete-current').click();
+    assert.equal(await weight.inputValue(),'2');assert.equal(await next.inputValue(),'2');
+   }
+   await p.locator('[data-action="direct-load"][data-id="split"]').click();
+   await p.locator('#direct-load-form').waitFor();await p.locator('#detail [data-action="close"]').click();
    await action(p,'focus-finish').click();await p.locator('.saved-training').waitFor();
    await layout(p);await shot(p,'saved-'+width);
-   const saved=await state(p);assert.equal(saved.session,null);assert.equal(saved.history[0].sets.length,4);
+   const saved=await state(p);assert.equal(saved.session,null);assert.equal(saved.history[0].sets.length,recordWorkingSet?5:4);
    assert.equal(Number(saved.history[0].sets[2].reps),4);
    assert.match(dialogs[0],/实际日期/);
    await action(p,'reset-sample').click();

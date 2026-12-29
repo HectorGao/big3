@@ -13,7 +13,8 @@ const ready=new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Err
   await p.locator('[data-action="picker-type"][data-type="器械"]').click();
   await p.screenshot({path:path.join(root,'playwright-report/picker-'+width+'.png')});
   assert.equal(await p.locator('#detail').evaluate(e=>e.scrollWidth>e.clientWidth+1),false);
-  await p.locator('[data-action="picker-select"][data-id="legpress"]').click();assert.equal(await p.locator('[data-plan="legpress"][data-field="weight"]').inputValue(),'');
+  await p.locator('[data-action="picker-select"][data-id="legpress"]').click();assert.equal(await p.locator('[data-plan="legpress"][data-field="weight"]').inputValue(),'15');
+  assert.equal(await p.evaluate(()=>currentPlan.exercises.find(e=>e.id==='legpress').weight),null);
   await p.locator('[data-action="start"]').click();
   await p.locator('[data-action="browse-plan"]').click();assert.ok(await p.locator('.workout-toolbar [data-action="resume"]').isVisible());await p.locator('.workout-toolbar [data-action="resume"]').click();
   const oldTargets=await p.evaluate(()=>data.session.sets.map(s=>[s.targetWeight,s.targetReps]));
